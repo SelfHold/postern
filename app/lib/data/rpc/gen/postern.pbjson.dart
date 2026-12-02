@@ -139,6 +139,14 @@ const Host$json = {
   '1': 'Host',
   '2': [
     {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
+    {
+      '1': 'protocol',
+      '3': 18,
+      '4': 1,
+      '5': 14,
+      '6': '.selfhold.postern.v1.Host.Protocol',
+      '10': 'protocol'
+    },
     {'1': 'name', '3': 2, '4': 1, '5': 9, '10': 'name'},
     {'1': 'group', '3': 3, '4': 1, '5': 9, '10': 'group'},
     {'1': 'address', '3': 4, '4': 1, '5': 9, '10': 'address'},
@@ -162,8 +170,25 @@ const Host$json = {
     {'1': 'key_id', '3': 15, '4': 1, '5': 9, '10': 'keyId'},
     {'1': 'tags', '3': 16, '4': 3, '5': 9, '10': 'tags'},
     {'1': 'jump_id', '3': 17, '4': 1, '5': 9, '10': 'jumpId'},
+    {
+      '1': 'gateway',
+      '3': 19,
+      '4': 1,
+      '5': 11,
+      '6': '.selfhold.postern.v1.RdpGateway',
+      '10': 'gateway'
+    },
   ],
-  '4': [Host_Auth$json],
+  '4': [Host_Protocol$json, Host_Auth$json],
+};
+
+@$core.Deprecated('Use hostDescriptor instead')
+const Host_Protocol$json = {
+  '1': 'Protocol',
+  '2': [
+    {'1': 'SSH', '2': 0},
+    {'1': 'RDP', '2': 1},
+  ],
 };
 
 @$core.Deprecated('Use hostDescriptor instead')
@@ -180,16 +205,70 @@ const Host_Auth$json = {
 
 /// Descriptor for `Host`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List hostDescriptor = $convert.base64Decode(
-    'CgRIb3N0Eg4KAmlkGAEgASgJUgJpZBISCgRuYW1lGAIgASgJUgRuYW1lEhQKBWdyb3VwGAMgAS'
-    'gJUgVncm91cBIYCgdhZGRyZXNzGAQgASgJUgdhZGRyZXNzEhIKBHBvcnQYBSABKA1SBHBvcnQS'
-    'EgoEdXNlchgGIAEoCVIEdXNlchIyCgRhdXRoGAcgASgOMh4uc2VsZmhvbGQucG9zdGVybi52MS'
-    '5Ib3N0LkF1dGhSBGF1dGgSGgoIcGFzc3dvcmQYCCABKAlSCHBhc3N3b3JkEh8KC3ByaXZhdGVf'
-    'a2V5GAkgASgJUgpwcml2YXRlS2V5Eh4KCnBhc3NwaHJhc2UYCiABKAlSCnBhc3NwaHJhc2USGw'
-    'oJaG9zdF9rZXlzGAsgAygJUghob3N0S2V5cxIdCgp1cGRhdGVkX21zGAwgASgDUgl1cGRhdGVk'
-    'TXMSFAoFbm90ZXMYDSABKAlSBW5vdGVzEhsKCXN0YXJ0X2RpchgOIAEoCVIIc3RhcnREaXISFQ'
-    'oGa2V5X2lkGA8gASgJUgVrZXlJZBISCgR0YWdzGBAgAygJUgR0YWdzEhcKB2p1bXBfaWQYESAB'
-    'KAlSBmp1bXBJZCJMCgRBdXRoEhQKEEFVVEhfVU5TUEVDSUZJRUQQABIMCghQQVNTV09SRBABEg'
-    'cKA0tFWRACEgkKBUFHRU5UEAMSDAoIU0FGRV9LRVkQBA==');
+    'CgRIb3N0Eg4KAmlkGAEgASgJUgJpZBI+Cghwcm90b2NvbBgSIAEoDjIiLnNlbGZob2xkLnBvc3'
+    'Rlcm4udjEuSG9zdC5Qcm90b2NvbFIIcHJvdG9jb2wSEgoEbmFtZRgCIAEoCVIEbmFtZRIUCgVn'
+    'cm91cBgDIAEoCVIFZ3JvdXASGAoHYWRkcmVzcxgEIAEoCVIHYWRkcmVzcxISCgRwb3J0GAUgAS'
+    'gNUgRwb3J0EhIKBHVzZXIYBiABKAlSBHVzZXISMgoEYXV0aBgHIAEoDjIeLnNlbGZob2xkLnBv'
+    'c3Rlcm4udjEuSG9zdC5BdXRoUgRhdXRoEhoKCHBhc3N3b3JkGAggASgJUghwYXNzd29yZBIfCg'
+    'twcml2YXRlX2tleRgJIAEoCVIKcHJpdmF0ZUtleRIeCgpwYXNzcGhyYXNlGAogASgJUgpwYXNz'
+    'cGhyYXNlEhsKCWhvc3Rfa2V5cxgLIAMoCVIIaG9zdEtleXMSHQoKdXBkYXRlZF9tcxgMIAEoA1'
+    'IJdXBkYXRlZE1zEhQKBW5vdGVzGA0gASgJUgVub3RlcxIbCglzdGFydF9kaXIYDiABKAlSCHN0'
+    'YXJ0RGlyEhUKBmtleV9pZBgPIAEoCVIFa2V5SWQSEgoEdGFncxgQIAMoCVIEdGFncxIXCgdqdW'
+    '1wX2lkGBEgASgJUgZqdW1wSWQSOQoHZ2F0ZXdheRgTIAEoCzIfLnNlbGZob2xkLnBvc3Rlcm4u'
+    'djEuUmRwR2F0ZXdheVIHZ2F0ZXdheSIcCghQcm90b2NvbBIHCgNTU0gQABIHCgNSRFAQASJMCg'
+    'RBdXRoEhQKEEFVVEhfVU5TUEVDSUZJRUQQABIMCghQQVNTV09SRBABEgcKA0tFWRACEgkKBUFH'
+    'RU5UEAMSDAoIU0FGRV9LRVkQBA==');
+
+@$core.Deprecated('Use rdpGatewayDescriptor instead')
+const RdpGateway$json = {
+  '1': 'RdpGateway',
+  '2': [
+    {'1': 'address', '3': 1, '4': 1, '5': 9, '10': 'address'},
+    {'1': 'bypass_local', '3': 2, '4': 1, '5': 8, '10': 'bypassLocal'},
+    {'1': 'user', '3': 3, '4': 1, '5': 9, '10': 'user'},
+    {'1': 'password', '3': 4, '4': 1, '5': 9, '10': 'password'},
+  ],
+};
+
+/// Descriptor for `RdpGateway`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List rdpGatewayDescriptor = $convert.base64Decode(
+    'CgpSZHBHYXRld2F5EhgKB2FkZHJlc3MYASABKAlSB2FkZHJlc3MSIQoMYnlwYXNzX2xvY2FsGA'
+    'IgASgIUgtieXBhc3NMb2NhbBISCgR1c2VyGAMgASgJUgR1c2VyEhoKCHBhc3N3b3JkGAQgASgJ'
+    'UghwYXNzd29yZA==');
+
+@$core.Deprecated('Use rdpFileDescriptor instead')
+const RdpFile$json = {
+  '1': 'RdpFile',
+  '2': [
+    {'1': 'name', '3': 1, '4': 1, '5': 9, '10': 'name'},
+    {'1': 'data', '3': 2, '4': 1, '5': 12, '10': 'data'},
+  ],
+};
+
+/// Descriptor for `RdpFile`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List rdpFileDescriptor = $convert.base64Decode(
+    'CgdSZHBGaWxlEhIKBG5hbWUYASABKAlSBG5hbWUSEgoEZGF0YRgCIAEoDFIEZGF0YQ==');
+
+@$core.Deprecated('Use rdpImportDescriptor instead')
+const RdpImport$json = {
+  '1': 'RdpImport',
+  '2': [
+    {
+      '1': 'host',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.selfhold.postern.v1.Host',
+      '10': 'host'
+    },
+    {'1': 'unsupported', '3': 2, '4': 3, '5': 9, '10': 'unsupported'},
+  ],
+};
+
+/// Descriptor for `RdpImport`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List rdpImportDescriptor = $convert.base64Decode(
+    'CglSZHBJbXBvcnQSLQoEaG9zdBgBIAEoCzIZLnNlbGZob2xkLnBvc3Rlcm4udjEuSG9zdFIEaG'
+    '9zdBIgCgt1bnN1cHBvcnRlZBgCIAMoCVILdW5zdXBwb3J0ZWQ=');
 
 @$core.Deprecated('Use hostListDescriptor instead')
 const HostList$json = {
@@ -238,6 +317,7 @@ const HostKey$json = {
     {'1': 'key', '3': 2, '4': 1, '5': 9, '10': 'key'},
     {'1': 'fingerprint', '3': 3, '4': 1, '5': 9, '10': 'fingerprint'},
     {'1': 'type', '3': 4, '4': 1, '5': 9, '10': 'type'},
+    {'1': 'subject', '3': 5, '4': 1, '5': 9, '10': 'subject'},
   ],
   '4': [HostKey_Status$json],
 };
@@ -257,8 +337,9 @@ const HostKey_Status$json = {
 final $typed_data.Uint8List hostKeyDescriptor = $convert.base64Decode(
     'CgdIb3N0S2V5EjsKBnN0YXR1cxgBIAEoDjIjLnNlbGZob2xkLnBvc3Rlcm4udjEuSG9zdEtleS'
     '5TdGF0dXNSBnN0YXR1cxIQCgNrZXkYAiABKAlSA2tleRIgCgtmaW5nZXJwcmludBgDIAEoCVIL'
-    'ZmluZ2VycHJpbnQSEgoEdHlwZRgEIAEoCVIEdHlwZSJFCgZTdGF0dXMSFgoSU1RBVFVTX1VOU1'
-    'BFQ0lGSUVEEAASCQoFS05PV04QARILCgdVTktOT1dOEAISCwoHQ0hBTkdFRBAD');
+    'ZmluZ2VycHJpbnQSEgoEdHlwZRgEIAEoCVIEdHlwZRIYCgdzdWJqZWN0GAUgASgJUgdzdWJqZW'
+    'N0IkUKBlN0YXR1cxIWChJTVEFUVVNfVU5TUEVDSUZJRUQQABIJCgVLTk9XThABEgsKB1VOS05P'
+    'V04QAhILCgdDSEFOR0VEEAM=');
 
 @$core.Deprecated('Use trustRequestDescriptor instead')
 const TrustRequest$json = {
@@ -350,6 +431,202 @@ const ShellOut$json = {
 final $typed_data.Uint8List shellOutDescriptor = $convert.base64Decode(
     'CghTaGVsbE91dBIYCgZvcGVuZWQYASABKAhIAFIGb3BlbmVkEhQKBGRhdGEYAiABKAxIAFIEZG'
     'F0YRIYCgZjbG9zZWQYAyABKAlIAFIGY2xvc2VkQgUKA21zZw==');
+
+@$core.Deprecated('Use desktopInDescriptor instead')
+const DesktopIn$json = {
+  '1': 'DesktopIn',
+  '2': [
+    {
+      '1': 'open',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.selfhold.postern.v1.DesktopIn.Open',
+      '9': 0,
+      '10': 'open'
+    },
+    {
+      '1': 'pointer',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.selfhold.postern.v1.DesktopIn.Pointer',
+      '9': 0,
+      '10': 'pointer'
+    },
+    {
+      '1': 'key',
+      '3': 3,
+      '4': 1,
+      '5': 11,
+      '6': '.selfhold.postern.v1.DesktopIn.Key',
+      '9': 0,
+      '10': 'key'
+    },
+    {'1': 'release_all', '3': 4, '4': 1, '5': 8, '9': 0, '10': 'releaseAll'},
+    {'1': 'clipboard', '3': 5, '4': 1, '5': 9, '9': 0, '10': 'clipboard'},
+    {
+      '1': 'clipboard_png',
+      '3': 6,
+      '4': 1,
+      '5': 12,
+      '9': 0,
+      '10': 'clipboardPng'
+    },
+  ],
+  '3': [DesktopIn_Open$json, DesktopIn_Pointer$json, DesktopIn_Key$json],
+  '8': [
+    {'1': 'msg'},
+  ],
+};
+
+@$core.Deprecated('Use desktopInDescriptor instead')
+const DesktopIn_Open$json = {
+  '1': 'Open',
+  '2': [
+    {'1': 'host_id', '3': 1, '4': 1, '5': 9, '10': 'hostId'},
+    {'1': 'width', '3': 2, '4': 1, '5': 13, '10': 'width'},
+    {'1': 'height', '3': 3, '4': 1, '5': 13, '10': 'height'},
+  ],
+};
+
+@$core.Deprecated('Use desktopInDescriptor instead')
+const DesktopIn_Pointer$json = {
+  '1': 'Pointer',
+  '2': [
+    {'1': 'x', '3': 1, '4': 1, '5': 5, '10': 'x'},
+    {'1': 'y', '3': 2, '4': 1, '5': 5, '10': 'y'},
+    {'1': 'buttons', '3': 3, '4': 1, '5': 13, '10': 'buttons'},
+    {'1': 'wheel', '3': 4, '4': 1, '5': 5, '10': 'wheel'},
+    {'1': 'hwheel', '3': 5, '4': 1, '5': 5, '10': 'hwheel'},
+  ],
+};
+
+@$core.Deprecated('Use desktopInDescriptor instead')
+const DesktopIn_Key$json = {
+  '1': 'Key',
+  '2': [
+    {'1': 'usage', '3': 1, '4': 1, '5': 13, '10': 'usage'},
+    {'1': 'down', '3': 2, '4': 1, '5': 8, '10': 'down'},
+  ],
+};
+
+/// Descriptor for `DesktopIn`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List desktopInDescriptor = $convert.base64Decode(
+    'CglEZXNrdG9wSW4SOQoEb3BlbhgBIAEoCzIjLnNlbGZob2xkLnBvc3Rlcm4udjEuRGVza3RvcE'
+    'luLk9wZW5IAFIEb3BlbhJCCgdwb2ludGVyGAIgASgLMiYuc2VsZmhvbGQucG9zdGVybi52MS5E'
+    'ZXNrdG9wSW4uUG9pbnRlckgAUgdwb2ludGVyEjYKA2tleRgDIAEoCzIiLnNlbGZob2xkLnBvc3'
+    'Rlcm4udjEuRGVza3RvcEluLktleUgAUgNrZXkSIQoLcmVsZWFzZV9hbGwYBCABKAhIAFIKcmVs'
+    'ZWFzZUFsbBIeCgljbGlwYm9hcmQYBSABKAlIAFIJY2xpcGJvYXJkEiUKDWNsaXBib2FyZF9wbm'
+    'cYBiABKAxIAFIMY2xpcGJvYXJkUG5nGk0KBE9wZW4SFwoHaG9zdF9pZBgBIAEoCVIGaG9zdElk'
+    'EhQKBXdpZHRoGAIgASgNUgV3aWR0aBIWCgZoZWlnaHQYAyABKA1SBmhlaWdodBptCgdQb2ludG'
+    'VyEgwKAXgYASABKAVSAXgSDAoBeRgCIAEoBVIBeRIYCgdidXR0b25zGAMgASgNUgdidXR0b25z'
+    'EhQKBXdoZWVsGAQgASgFUgV3aGVlbBIWCgZod2hlZWwYBSABKAVSBmh3aGVlbBovCgNLZXkSFA'
+    'oFdXNhZ2UYASABKA1SBXVzYWdlEhIKBGRvd24YAiABKAhSBGRvd25CBQoDbXNn');
+
+@$core.Deprecated('Use desktopOutDescriptor instead')
+const DesktopOut$json = {
+  '1': 'DesktopOut',
+  '2': [
+    {
+      '1': 'opened',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.selfhold.postern.v1.DesktopOut.Size',
+      '9': 0,
+      '10': 'opened'
+    },
+    {
+      '1': 'resized',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.selfhold.postern.v1.DesktopOut.Size',
+      '9': 0,
+      '10': 'resized'
+    },
+    {
+      '1': 'frame',
+      '3': 3,
+      '4': 1,
+      '5': 11,
+      '6': '.selfhold.postern.v1.Frame',
+      '9': 0,
+      '10': 'frame'
+    },
+    {'1': 'closed', '3': 4, '4': 1, '5': 9, '9': 0, '10': 'closed'},
+    {'1': 'clipboard', '3': 5, '4': 1, '5': 9, '9': 0, '10': 'clipboard'},
+    {
+      '1': 'clipboard_png',
+      '3': 6,
+      '4': 1,
+      '5': 12,
+      '9': 0,
+      '10': 'clipboardPng'
+    },
+  ],
+  '3': [DesktopOut_Size$json],
+  '8': [
+    {'1': 'msg'},
+  ],
+};
+
+@$core.Deprecated('Use desktopOutDescriptor instead')
+const DesktopOut_Size$json = {
+  '1': 'Size',
+  '2': [
+    {'1': 'width', '3': 1, '4': 1, '5': 13, '10': 'width'},
+    {'1': 'height', '3': 2, '4': 1, '5': 13, '10': 'height'},
+  ],
+};
+
+/// Descriptor for `DesktopOut`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List desktopOutDescriptor = $convert.base64Decode(
+    'CgpEZXNrdG9wT3V0Ej4KBm9wZW5lZBgBIAEoCzIkLnNlbGZob2xkLnBvc3Rlcm4udjEuRGVza3'
+    'RvcE91dC5TaXplSABSBm9wZW5lZBJACgdyZXNpemVkGAIgASgLMiQuc2VsZmhvbGQucG9zdGVy'
+    'bi52MS5EZXNrdG9wT3V0LlNpemVIAFIHcmVzaXplZBIyCgVmcmFtZRgDIAEoCzIaLnNlbGZob2'
+    'xkLnBvc3Rlcm4udjEuRnJhbWVIAFIFZnJhbWUSGAoGY2xvc2VkGAQgASgJSABSBmNsb3NlZBIe'
+    'CgljbGlwYm9hcmQYBSABKAlIAFIJY2xpcGJvYXJkEiUKDWNsaXBib2FyZF9wbmcYBiABKAxIAF'
+    'IMY2xpcGJvYXJkUG5nGjQKBFNpemUSFAoFd2lkdGgYASABKA1SBXdpZHRoEhYKBmhlaWdodBgC'
+    'IAEoDVIGaGVpZ2h0QgUKA21zZw==');
+
+@$core.Deprecated('Use frameDescriptor instead')
+const Frame$json = {
+  '1': 'Frame',
+  '2': [
+    {
+      '1': 'rects',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.selfhold.postern.v1.Rect',
+      '10': 'rects'
+    },
+  ],
+};
+
+/// Descriptor for `Frame`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List frameDescriptor = $convert.base64Decode(
+    'CgVGcmFtZRIvCgVyZWN0cxgBIAMoCzIZLnNlbGZob2xkLnBvc3Rlcm4udjEuUmVjdFIFcmVjdH'
+    'M=');
+
+@$core.Deprecated('Use rectDescriptor instead')
+const Rect$json = {
+  '1': 'Rect',
+  '2': [
+    {'1': 'x', '3': 1, '4': 1, '5': 13, '10': 'x'},
+    {'1': 'y', '3': 2, '4': 1, '5': 13, '10': 'y'},
+    {'1': 'width', '3': 3, '4': 1, '5': 13, '10': 'width'},
+    {'1': 'height', '3': 4, '4': 1, '5': 13, '10': 'height'},
+    {'1': 'pixels', '3': 5, '4': 1, '5': 12, '10': 'pixels'},
+  ],
+};
+
+/// Descriptor for `Rect`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List rectDescriptor = $convert.base64Decode(
+    'CgRSZWN0EgwKAXgYASABKA1SAXgSDAoBeRgCIAEoDVIBeRIUCgV3aWR0aBgDIAEoDVIFd2lkdG'
+    'gSFgoGaGVpZ2h0GAQgASgNUgZoZWlnaHQSFgoGcGl4ZWxzGAUgASgMUgZwaXhlbHM=');
 
 @$core.Deprecated('Use entryDescriptor instead')
 const Entry$json = {

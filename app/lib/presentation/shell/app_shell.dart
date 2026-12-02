@@ -5,7 +5,6 @@ import 'package:window_manager/window_manager.dart';
 import '../../core/config/app_config.dart';
 import '../../core/desktop/desktop_window.dart';
 import '../../core/i18n.dart';
-import '../../core/settings.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/layout.dart';
 import '../../core/theme/typography.dart';
@@ -13,8 +12,10 @@ import '../../data/core.dart';
 import '../../data/sessions.dart';
 import '../common/hm.dart';
 import '../files/files_screen.dart';
+import '../settings/settings_dialog.dart';
 import '../hosts/hosts_screen.dart';
 import '../sync/sync_screen.dart';
+import '../terminal/fullscreen.dart';
 import '../terminal/terminal_screen.dart';
 
 enum Section { hosts, terminal, files, sync }
@@ -60,7 +61,15 @@ class _AppShellState extends State<AppShell> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: sessions.fullscreen,
+    // A desktop in full screen is alone in the window; the shell's state
+    // (section, tabs) stays as it was.
+    builder: (context, fs, shell) => fs != null && core.conn == Conn.ready ? FullscreenDesktop(key: ValueKey(fs.id), session: fs) : shell!,
+    child: _shell(context),
+  );
+
+  Widget _shell(BuildContext context) {
     final hm = Hm.of(context);
     return ListenableBuilder(
       listenable: core,
@@ -175,7 +184,11 @@ class _GridPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-final _headerGradient = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [HmColors.tint(HmColors.accent, 0.04), HmColors.tint(HmColors.accent, 0)]);
+final _headerGradient = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: [HmColors.tint(HmColors.accent, 0.04), HmColors.tint(HmColors.accent, 0)],
+);
 
 /// Desktop header: logo and nav links. There is no sign-in, so the
 /// identity anchors are hidden.
@@ -200,14 +213,17 @@ class _Header extends StatelessWidget {
           for (final s in Section.values) ...[
             ListenableBuilder(
               listenable: sessions,
-              builder: (context, _) =>
-                  _NavLink(label: s == Section.terminal && sessions.list.isNotEmpty ? '${s.label} · ${sessions.list.length}' : s.label, active: section == s, onTap: () => onGo(s)),
+              builder: (context, _) => _NavLink(
+                label: s == Section.terminal && sessions.list.isNotEmpty ? '${s.label} · ${sessions.list.length}' : s.label,
+                active: section == s,
+                onTap: () => onGo(s),
+              ),
             ),
             const SizedBox(width: 12),
           ],
           Container(width: 1, height: 18, margin: const EdgeInsets.symmetric(horizontal: 4), color: HmColors.border),
           const SizedBox(width: 12),
-          const _LangSwitch(),
+          const _SettingsButton(),
           if (DesktopWindow.supported) ...[const SizedBox(width: 12), const _WindowButtons()],
         ],
       ),
@@ -226,16 +242,12 @@ class _TitleBar extends StatelessWidget {
   Widget build(BuildContext context) => DesktopWindow.supported ? DragToMoveArea(child: child) : child;
 }
 
-class _LangSwitch extends StatelessWidget {
-  const _LangSwitch();
+/// Opens the settings (language lives there).
+class _SettingsButton extends StatelessWidget {
+  const _SettingsButton();
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (final l in Lang.values) _WindowButton(label: l.name.toUpperCase(), tooltip: l == Lang.en ? 'English' : 'Русский', active: lang.value == l, onTap: () => AppSettings.setLanguage(l)),
-    ],
-  );
+  Widget build(BuildContext context) => _WindowButton(icon: Icons.settings_outlined, tooltip: tr('Settings', 'Настройки'), onTap: () => showSettings(context));
 }
 
 class _WindowButtons extends StatelessWidget {
@@ -253,14 +265,12 @@ class _WindowButtons extends StatelessWidget {
 }
 
 class _WindowButton extends StatefulWidget {
-  const _WindowButton({required this.tooltip, required this.onTap, this.icon, this.label, this.danger = false, this.active = false});
+  const _WindowButton({required this.icon, required this.tooltip, required this.onTap, this.danger = false});
 
-  final IconData? icon;
-  final String? label;
+  final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
   final bool danger;
-  final bool active;
 
   @override
   State<_WindowButton> createState() => _WindowButtonState();
@@ -272,7 +282,7 @@ class _WindowButtonState extends State<_WindowButton> {
   @override
   Widget build(BuildContext context) {
     final base = widget.danger ? HmColors.error : HmColors.accent;
-    final color = _hot || widget.active ? base : HmColors.muted;
+    final color = _hot ? base : HmColors.muted;
     return Tooltip(
       message: widget.tooltip,
       child: MouseRegion(
@@ -283,17 +293,12 @@ class _WindowButtonState extends State<_WindowButton> {
           onTap: widget.onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
-            width: widget.label == null ? 32 : null,
+            width: 32,
             height: 28,
             margin: const EdgeInsets.only(left: 2),
-            padding: widget.label == null ? null : const EdgeInsets.symmetric(horizontal: 8),
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: HmColors.tint(base, (_hot ? 0.10 : 0.0) + (widget.active ? 0.08 : 0.0)),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: widget.active ? HmColors.tint(base, HmColors.ring) : Colors.transparent),
-            ),
-            child: widget.label != null ? Text(widget.label!, style: HmText.nav.copyWith(color: color)) : Icon(widget.icon, size: 16, color: color),
+            decoration: BoxDecoration(color: HmColors.tint(base, _hot ? 0.10 : 0.0), borderRadius: BorderRadius.circular(6)),
+            child: Icon(widget.icon, size: 16, color: color),
           ),
         ),
       ),
@@ -348,8 +353,11 @@ class _NavLinkState extends State<_NavLink> {
 class _MobileHeader extends StatelessWidget {
   const _MobileHeader();
 
+  // Const in the shell, so the parent's rebuild skips it: listens to [core] itself.
   @override
-  Widget build(BuildContext context) => _TitleBar(
+  Widget build(BuildContext context) => ListenableBuilder(listenable: core, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) => _TitleBar(
     child: Container(
       height: 56,
       padding: const EdgeInsets.only(left: 16, right: 8),
@@ -365,7 +373,7 @@ class _MobileHeader extends StatelessWidget {
           ),
           HmDot(ok: core.conn == Conn.ready, label: core.conn == Conn.ready ? tr('Online', 'В сети') : tr('Offline', 'Не в сети')),
           const SizedBox(width: 8),
-          const _LangSwitch(),
+          const _SettingsButton(),
           if (DesktopWindow.supported) ...[const SizedBox(width: 8), const _WindowButtons()],
         ],
       ),
@@ -377,8 +385,11 @@ class _MobileHeader extends StatelessWidget {
 class _Footer extends StatelessWidget {
   const _Footer();
 
+  // Const in the shell, so the parent's rebuild skips it: listens to [core] itself.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: core, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final st = core.state;
     final same = st == null || (st.coreVersion == AppConfig.version && st.coreBuild == AppConfig.buildId);
     const dot = Opacity(opacity: 0.4, child: Text('  ·  '));
@@ -386,7 +397,11 @@ class _Footer extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [HmColors.tint(HmColors.accent, 0.04), HmColors.tint(HmColors.accent, 0)]),
+        gradient: LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: [HmColors.tint(HmColors.accent, 0.04), HmColors.tint(HmColors.accent, 0)],
+        ),
         border: const Border(top: BorderSide(color: HmColors.border)),
       ),
       child: DefaultTextStyle(

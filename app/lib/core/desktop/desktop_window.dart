@@ -48,6 +48,10 @@ class DesktopWindow with WindowListener {
 
   Future<void> minimize() => windowManager.minimize();
 
+  Future<void> setFullScreen(bool on) async {
+    if (supported) await windowManager.setFullScreen(on);
+  }
+
   Future<void> toggleMaximize() async {
     if (await windowManager.isMaximized()) {
       await windowManager.unmaximize();

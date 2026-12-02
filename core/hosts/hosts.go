@@ -1,4 +1,4 @@
-// Package hosts keeps the list of SSH hosts in one JSON file. The same
+// Package hosts keeps the list of hosts (SSH and RDP) in one JSON file. The same
 // bytes are the Shard record (see core/shard), so the format is
 // canonical: hosts and tombstones sorted by id, no volatile fields.
 package hosts
@@ -29,10 +29,23 @@ const (
 	AuthSafeKey = "shard_key"
 )
 
+// Protocols. The zero value is SSH, so every host written before RDP is.
+const (
+	ProtocolSSH = ""
+	ProtocolRDP = "rdp"
+)
+
+// Default ports of the protocols.
+const (
+	DefaultSSHPort = 22
+	DefaultRDPPort = 3389
+)
+
 // Host is one server. Secrets (password, key) are part of it: the file is
 // private to the user locally and sealed by Shard when synced.
 type Host struct {
 	ID         string `json:"id"`
+	Protocol   string `json:"protocol,omitempty"`
 	Name       string `json:"name"`
 	Group      string `json:"group,omitempty"`
 	Address    string `json:"address"`
@@ -43,16 +56,42 @@ type Host struct {
 	PrivateKey string `json:"private_key,omitempty"`
 	Passphrase string `json:"passphrase,omitempty"`
 	KeyID      string `json:"key_id,omitempty"`
-	// HostKeys: trusted server keys, authorized_keys format.
+	// HostKeys: trusted server keys, authorized_keys format; RDP: trusted
+	// TLS certificates, "x509 SHA256:<base64>".
 	HostKeys []string `json:"host_keys,omitempty"`
 	Notes    string   `json:"notes,omitempty"`
 	StartDir string   `json:"start_dir,omitempty"`
 	Tags     []string `json:"tags,omitempty"`
 	JumpID   string   `json:"jump_id,omitempty"`
+	// Gateway: an RDP host reached through a Remote Desktop Gateway.
+	Gateway *Gateway `json:"gateway,omitempty"`
 	// Extra: fields of other apps from the shared server list, kept as is.
 	Extra     map[string][]byte `json:"extra,omitempty"`
 	CreatedMs int64             `json:"created_ms,omitempty"`
 	UpdatedMs int64             `json:"updated_ms"`
+}
+
+// Gateway is a Remote Desktop Gateway. With User empty the host's user
+// and password log in to it too.
+type Gateway struct {
+	Address     string `json:"address"`                // host or host:port (443)
+	BypassLocal bool   `json:"bypass_local,omitempty"` // local addresses directly
+	User        string `json:"user,omitempty"`
+	Password    string `json:"password,omitempty"`
+}
+
+// IsRDP reports whether the host is a remote desktop.
+func (h Host) IsRDP() bool { return h.Protocol == ProtocolRDP }
+
+// PortOrDefault is the port to connect to.
+func (h Host) PortOrDefault() int {
+	switch {
+	case h.Port != 0:
+		return h.Port
+	case h.IsRDP():
+		return DefaultRDPPort
+	}
+	return DefaultSSHPort
 }
 
 // Removed is a tombstone: a host deleted on one device stays deleted when
@@ -470,6 +509,22 @@ func Validate(h Host) error {
 		return errors.New("user is required")
 	case h.Port < 0 || h.Port > 65535:
 		return errors.New("port must be 1–65535")
+	}
+	switch h.Protocol {
+	case ProtocolSSH:
+		if h.Gateway != nil {
+			return errors.New("a gateway must be used with RDP only")
+		}
+	case ProtocolRDP:
+		if h.Auth != AuthPassword {
+			return errors.New("the login of an RDP host must be a password")
+		}
+		if h.Gateway != nil && strings.TrimSpace(h.Gateway.Address) == "" {
+			return errors.New("the gateway address is required")
+		}
+		return nil
+	default:
+		return fmt.Errorf("unknown protocol %q", h.Protocol)
 	}
 	switch h.Auth {
 	case AuthPassword, AuthAgent:

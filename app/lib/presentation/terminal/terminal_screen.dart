@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:xterm/xterm.dart';
 
 import '../../core/i18n.dart';
@@ -11,6 +10,9 @@ import '../../data/sessions.dart';
 import '../common/hm.dart';
 import '../hosts/trust.dart';
 import '../shell/app_shell.dart';
+import 'desktop_view.dart';
+import 'fullscreen.dart';
+import 'terminal_pane.dart';
 
 /// The terminal palette, from the design tokens only.
 const _theme = TerminalTheme(
@@ -68,8 +70,10 @@ class TerminalScreen extends StatelessWidget {
             children: [
               _Tabs(),
               const SizedBox(height: Hm.gapXxs),
-              Expanded(child: _SessionView(key: ValueKey(s.id), session: s)),
-              if (hm.mobile) ...[const SizedBox(height: Hm.gapXxs), _KeyBar(session: s)],
+              Expanded(
+                child: _SessionView(key: ValueKey(s.id), session: s),
+              ),
+              if (hm.mobile && s is TerminalSession) ...[const SizedBox(height: Hm.gapXxs), _KeyBar(session: s)],
             ],
           ),
         );
@@ -131,8 +135,18 @@ class _TabState extends State<_Tab> {
             children: [
               HmDot(ok: s.status == SessionStatus.open),
               const SizedBox(width: 8),
+              if (s is DesktopSession) ...[
+                Icon(Icons.desktop_windows_outlined, size: 14, color: widget.active ? HmColors.accent : HmColors.muted),
+                const SizedBox(width: 6),
+              ],
               Text(s.title, style: HmText.nav.copyWith(color: widget.active ? HmColors.accent : HmColors.muted)),
               const SizedBox(width: 4),
+              if (s is DesktopSession)
+                HmIconButton(
+                  icon: Icons.fullscreen,
+                  label: tr('Full screen (Ctrl+Alt+Enter)', 'Полный экран (Ctrl+Alt+Enter)'),
+                  onPressed: () => enterFullscreen(s),
+                ),
               HmIconButton(icon: Icons.close, label: tr('Close', 'Закрыть'), onPressed: widget.onClose),
             ],
           ),
@@ -153,14 +167,33 @@ class _SessionView extends StatefulWidget {
 
 class _SessionViewState extends State<_SessionView> {
   final _focus = FocusNode();
-  final _controller = TerminalController();
 
   @override
   void dispose() {
+    widget.session.removeListener(_changed);
     _focus.dispose();
-    _controller.dispose();
     super.dispose();
   }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.session.addListener(_changed);
+  }
+
+  /// A desktop refused because of its certificate: the certificate the
+  /// session met is shown at once (behind a gateway it cannot be checked
+  /// before connecting).
+  void _changed() {
+    final s = widget.session;
+    if (s is DesktopSession && s.status == SessionStatus.closed && s.hostKeyProblem && !_asked) {
+      _asked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _reconnect() : null);
+    }
+    if (s.status == SessionStatus.open) _asked = false;
+  }
+
+  bool _asked = false;
 
   Future<void> _reconnect() async {
     final s = widget.session;
@@ -170,18 +203,6 @@ class _SessionViewState extends State<_SessionView> {
     }
     s.start();
     _focus.requestFocus();
-  }
-
-  Future<void> _copy() async {
-    final sel = _controller.selection;
-    if (sel == null) return;
-    await Clipboard.setData(ClipboardData(text: widget.session.terminal.buffer.getText(sel)));
-    _controller.clearSelection();
-  }
-
-  Future<void> _paste() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    if (data?.text != null) widget.session.terminal.paste(data!.text!);
   }
 
   @override
@@ -199,24 +220,24 @@ class _SessionViewState extends State<_SessionView> {
         child: Stack(
           children: [
             Positioned.fill(
-              child: CallbackShortcuts(
-                bindings: {
-                  const SingleActivator(LogicalKeyboardKey.keyC, control: true, shift: true): _copy,
-                  const SingleActivator(LogicalKeyboardKey.keyV, control: true, shift: true): _paste,
-                },
-                child: TerminalView(
+              child: switch (s) {
+                TerminalSession() => TerminalPane(
                   s.terminal,
-                  controller: _controller,
                   focusNode: _focus,
-                  autofocus: true,
                   theme: _theme,
-                  padding: const EdgeInsets.all(8),
                   textStyle: const TerminalStyle(fontFamily: HmText.mono, fontSize: 13),
                   readOnly: s.status != SessionStatus.open,
-                  onSecondaryTapDown: (_, _) => _controller.selection == null ? _paste() : _copy(),
+                ),
+                DesktopSession() => DesktopView(session: s, focusNode: _focus, onToggleFullscreen: () => enterFullscreen(s)),
+              },
+            ),
+            if (s is DesktopSession && s.status == SessionStatus.closed && s.error != null)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: HmBanner(tr('Session closed: ${s.error}', 'Сеанс закрыт: ${s.error}'), tone: HmTone.error),
                 ),
               ),
-            ),
             if (s.status != SessionStatus.open)
               Positioned(
                 right: 12,
@@ -236,7 +257,7 @@ class _SessionViewState extends State<_SessionView> {
 class _KeyBar extends StatefulWidget {
   const _KeyBar({required this.session});
 
-  final Session session;
+  final TerminalSession session;
 
   @override
   State<_KeyBar> createState() => _KeyBarState();

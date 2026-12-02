@@ -3,6 +3,7 @@ package shard
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -249,5 +250,67 @@ func TestRevokedPairingTurnsSyncOff(t *testing.T) {
 	}
 	if len(a.store.List()) != 1 {
 		t.Fatal("the local list must stay")
+	}
+}
+
+func TestRDPHostsInSharedServers(t *testing.T) {
+	v := newVault(ScopeServers, ScopeSSHKeys)
+	a, b := newDev(t, v, "a"), newDev(t, v, "b")
+	a.enable(t)
+	b.enable(t)
+	cert := "x509 SHA256:" + strings.Repeat("A", 43)
+	if _, err := a.store.Save(hosts.Host{Name: "win", Protocol: hosts.ProtocolRDP, Address: "ts.corp.example", User: `CORP\alice`,
+		Auth: hosts.AuthPassword, Password: "pw", HostKeys: []string{cert},
+		Gateway: &hosts.Gateway{Address: "gw.example:64000", BypassLocal: true}}); err != nil {
+		t.Fatal(err)
+	}
+	a.round(t)
+	b.round(t)
+	if len(v.servers) != 1 {
+		t.Fatalf("%d servers", len(v.servers))
+	}
+	for _, sv := range v.servers {
+		if sv.Protocol != pb.Server_RDP || string(sv.Extra[extraProtocol]) != "rdp" || sv.Auth != pb.Server_PASSWORD ||
+			!strings.Contains(string(sv.Extra[extraGateway]), "gw.example:64000") {
+			t.Fatalf("server: %+v", sv)
+		}
+	}
+	w := names(b.store)["win"]
+	if !w.IsRDP() || w.Password != "pw" || w.Gateway == nil || w.Gateway.Address != "gw.example:64000" || !w.Gateway.BypassLocal ||
+		len(w.HostKeys) != 1 || w.Extra != nil {
+		t.Fatalf("b's copy: %+v", w)
+	}
+	// Synced again without changes: nothing is written.
+	before := len(v.changes)
+	a.round(t)
+	b.round(t)
+	if len(v.changes) != before {
+		t.Fatal("an unchanged RDP host was written again")
+	}
+
+	// An older Shard drops the field: the mark in extra keeps it RDP.
+	for _, sv := range v.servers {
+		sv.Protocol = pb.Server_SSH
+		sv.Name = "win2"
+		sv.Revision = v.rev()
+		v.logChange(sv.Id, sv.Revision, false)
+	}
+	b.round(t)
+	if w := names(b.store)["win2"]; !w.IsRDP() || w.Gateway == nil {
+		t.Fatalf("without the field: %+v", w)
+	}
+
+	// A protocol this app does not know is left out.
+	v.mu.Lock()
+	id := "vnc1"
+	v.servers[id] = &pb.Server{Id: id, Name: "vnc", Host: "v", Protocol: 7, Revision: v.rev()}
+	v.logChange(id, v.servers[id].Revision, false)
+	v.mu.Unlock()
+	b.round(t)
+	if _, ok := names(b.store)["vnc"]; ok {
+		t.Fatal("a server of an unknown protocol was taken in")
+	}
+	if v.servers[id].Name != "vnc" {
+		t.Fatal("a server of an unknown protocol was changed")
 	}
 }

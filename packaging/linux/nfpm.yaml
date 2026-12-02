@@ -52,9 +52,15 @@ overrides:
   deb:
     depends:
       - "libgtk-3-0t64 | libgtk-3-0"
+      - "libfreerdp3-3"
+      - "libfreerdp-client3-3"
+      - "libwinpr3-3"
   rpm:
     depends:
       - "gtk3"
+      - "freerdp-libs >= 3"
+      - "libwinpr >= 3"
   archlinux:
     depends:
       - "gtk3"
+      - "freerdp>=2:3"

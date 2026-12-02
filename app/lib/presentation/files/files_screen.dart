@@ -10,6 +10,7 @@ import '../../core/theme/typography.dart';
 import '../../data/core.dart';
 import '../../data/rpc/gen/postern.pb.dart' as pb;
 import '../common/hm.dart';
+import '../hosts/host_editor.dart' show isRdp;
 import '../hosts/trust.dart';
 import 'files_model.dart';
 
@@ -125,8 +126,10 @@ class _FilesScreenState extends State<FilesScreen> {
     if (paths.isEmpty) return;
     final ok = await confirm(
       context,
-      title: tr('Delete ${paths.length == 1 ? paths.first.split('/').last : '${paths.length} items'}?',
-          'Удалить ${paths.length == 1 ? paths.first.split('/').last : '${paths.length} объектов'}?'),
+      title: tr(
+        'Delete ${paths.length == 1 ? paths.first.split('/').last : '${paths.length} items'}?',
+        'Удалить ${paths.length == 1 ? paths.first.split('/').last : '${paths.length} объектов'}?',
+      ),
       message: tr('Folders are deleted with everything in them. This cannot be undone.', 'Папки удаляются со всем содержимым. Отменить нельзя.'),
       action: tr('Delete', 'Удалить'),
       destructive: true,
@@ -203,13 +206,11 @@ class _FilesScreenState extends State<FilesScreen> {
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  HmSegmented<int>(
-                    options: {0: files.left.title(), 1: files.right.title()},
-                    value: files.active,
-                    onChanged: files.focus,
-                  ),
+                  HmSegmented<int>(options: {0: files.left.title(), 1: files.right.title()}, value: files.active, onChanged: files.focus),
                   const SizedBox(height: Hm.gapXxs),
-                  Expanded(child: _Panel(index: files.active, onFocus: _focus.requestFocus)),
+                  Expanded(
+                    child: _Panel(index: files.active, onFocus: _focus.requestFocus),
+                  ),
                 ],
               )
             : Row(
@@ -259,12 +260,16 @@ class _Panel extends StatelessWidget {
   PanelModel get pnl => index == 0 ? files.left : files.right;
 
   Future<void> _pickSide(BuildContext context) async {
-    final options = <String, String>{'': tr('This device', 'Это устройство'), for (final h in core.hosts) h.id: h.name};
+    final options = <String, String>{
+      '': tr('This device', 'Это устройство'),
+      for (final h in core.hosts) h.id: isRdp(h) ? '${h.name} · ${tr('exchange folder', 'папка обмена')}' : h.name,
+    };
     final v = await pickOption<String>(context, options: options, value: pnl.side, title: tr('Show in panel', 'Показать в панели'));
     if (v == null) return;
     if (v.isNotEmpty) {
       final h = core.host(v);
-      if (h == null || !context.mounted || !await ensureTrusted(context, h)) return;
+      // An RDP host's side is its exchange folder on this device: nothing to trust.
+      if (h == null || !context.mounted || !isRdp(h) && !await ensureTrusted(context, h)) return;
     }
     pnl.setSide(v);
   }
@@ -292,12 +297,20 @@ class _Panel extends StatelessWidget {
             // Side and path.
             Container(
               padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: HmColors.border))),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: HmColors.border)),
+              ),
               child: Row(
                 children: [
                   // Builder: the dropdown anchors to the button, not to the whole panel.
                   Builder(
-                    builder: (btn) => HmButton(p.title(), small: true, icon: p.remote ? Icons.dns_outlined : Icons.computer, variant: active ? HmVariant.cyan : HmVariant.neutral, onPressed: () => _pickSide(btn)),
+                    builder: (btn) => HmButton(
+                      p.title(),
+                      small: true,
+                      icon: p.remote ? Icons.dns_outlined : Icons.computer,
+                      variant: active ? HmVariant.cyan : HmVariant.neutral,
+                      onPressed: () => _pickSide(btn),
+                    ),
                   ),
                   const SizedBox(width: Hm.gapXxs),
                   Expanded(
@@ -311,12 +324,21 @@ class _Panel extends StatelessWidget {
             // Column headers.
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: HmColors.border))),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: HmColors.border)),
+              ),
               child: Row(
                 children: [
                   Expanded(child: Text(tr('NAME', 'ИМЯ'), style: HmText.th)),
-                  SizedBox(width: 80, child: Text(tr('SIZE', 'РАЗМЕР'), style: HmText.th, textAlign: TextAlign.right)),
-                  if (!Hm.of(context).mobile) SizedBox(width: 130, child: Text(tr('MODIFIED', 'ИЗМЕНЁН'), style: HmText.th, textAlign: TextAlign.right)),
+                  SizedBox(
+                    width: 80,
+                    child: Text(tr('SIZE', 'РАЗМЕР'), style: HmText.th, textAlign: TextAlign.right),
+                  ),
+                  if (!Hm.of(context).mobile)
+                    SizedBox(
+                      width: 130,
+                      child: Text(tr('MODIFIED', 'ИЗМЕНЁН'), style: HmText.th, textAlign: TextAlign.right),
+                    ),
                 ],
               ),
             ),
@@ -324,10 +346,15 @@ class _Panel extends StatelessWidget {
             // Summary.
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: HmColors.border))),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: HmColors.border)),
+              ),
               child: Text(
                 p.selected.isEmpty
-                    ? tr('${p.entries.where((e) => !identical(e, parentEntry)).length} items', '${p.entries.where((e) => !identical(e, parentEntry)).length} объектов')
+                    ? tr(
+                        '${p.entries.where((e) => !identical(e, parentEntry)).length} items',
+                        '${p.entries.where((e) => !identical(e, parentEntry)).length} объектов',
+                      )
                     : tr('${p.selected.length} selected · ${fmtSize(p.selectedSize)}', 'выбрано ${p.selected.length} · ${fmtSize(p.selectedSize)}'),
                 style: HmText.footer,
               ),
@@ -388,13 +415,19 @@ class _Panel extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  identical(e, parentEntry) ? Icons.subdirectory_arrow_left : (e.dir ? Icons.folder_outlined : (e.link ? Icons.link : Icons.description_outlined)),
+                  identical(e, parentEntry)
+                      ? Icons.subdirectory_arrow_left
+                      : (e.dir ? Icons.folder_outlined : (e.link ? Icons.link : Icons.description_outlined)),
                   size: 14,
                   color: color,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(e.name, style: HmText.body.copyWith(color: color, fontWeight: sel ? FontWeight.w600 : null), overflow: TextOverflow.ellipsis),
+                  child: Text(
+                    e.name,
+                    style: HmText.body.copyWith(color: color, fontWeight: sel ? FontWeight.w600 : null),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 SizedBox(
                   width: 80,
@@ -435,16 +468,10 @@ class _TransferBar extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  '${t.label}: ${p.doneFiles}/${p.totalFiles} · ${fmtSize(p.doneBytes.toInt())} / ${fmtSize(p.totalBytes.toInt())}',
-                  style: HmText.small,
-                ),
+                Text('${t.label}: ${p.doneFiles}/${p.totalFiles} · ${fmtSize(p.doneBytes.toInt())} / ${fmtSize(p.totalBytes.toInt())}', style: HmText.small),
                 const SizedBox(height: 6),
                 HmProgress(value: frac),
-                if (p.current.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(p.current, style: HmText.footer, overflow: TextOverflow.ellipsis),
-                ],
+                if (p.current.isNotEmpty) ...[const SizedBox(height: 4), Text(p.current, style: HmText.footer, overflow: TextOverflow.ellipsis)],
               ],
             ),
           ),
@@ -486,7 +513,11 @@ class _ActionBar extends StatelessWidget {
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
-          for (final b in buttons) Padding(padding: const EdgeInsets.only(right: Hm.gapXxs), child: b),
+          for (final b in buttons)
+            Padding(
+              padding: const EdgeInsets.only(right: Hm.gapXxs),
+              child: b,
+            ),
           if (!mobile)
             Padding(
               padding: const EdgeInsets.only(left: 8),

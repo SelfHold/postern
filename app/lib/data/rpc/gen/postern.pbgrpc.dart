@@ -72,8 +72,17 @@ class CoreClient extends $grpc.Client {
     return $createUnaryCall(_$deleteHost, request, options: options);
   }
 
-  /// ProbeHostKey connects and returns the server's key, compared with the
-  /// key the host has on record.
+  /// ImportRdpFile reads an .rdp file into a host to edit and save (it is
+  /// not saved here).
+  $grpc.ResponseFuture<$0.RdpImport> importRdpFile(
+    $0.RdpFile request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$importRdpFile, request, options: options);
+  }
+
+  /// ProbeHostKey connects and returns the server's key (RDP: its TLS
+  /// certificate), compared with the keys the host has on record.
   $grpc.ResponseFuture<$0.HostKey> probeHostKey(
     $0.HostRef request, {
     $grpc.CallOptions? options,
@@ -81,7 +90,8 @@ class CoreClient extends $grpc.Client {
     return $createUnaryCall(_$probeHostKey, request, options: options);
   }
 
-  /// TrustHostKey records the key (authorized_keys format) on the host.
+  /// TrustHostKey records the key (authorized_keys format; RDP: "x509
+  /// SHA256:...") on the host.
   $grpc.ResponseFuture<$0.Host> trustHostKey(
     $0.TrustRequest request, {
     $grpc.CallOptions? options,
@@ -97,6 +107,17 @@ class CoreClient extends $grpc.Client {
     $grpc.CallOptions? options,
   }) {
     return $createStreamingCall(_$shell, request, options: options);
+  }
+
+  /// --- remote desktop (RDP hosts) -------------------------------------
+  /// Desktop: the first message is `open`; then pointer and key input. The
+  /// core answers `opened` with the desktop size, then frames, `resized`
+  /// when the server changes the size, and `closed` at the end.
+  $grpc.ResponseStream<$0.DesktopOut> desktop(
+    $async.Stream<$0.DesktopIn> request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createStreamingCall(_$desktop, request, options: options);
   }
 
   /// --- files (side "" = this device, otherwise a host id) -------------
@@ -204,6 +225,10 @@ class CoreClient extends $grpc.Client {
       '/selfhold.postern.v1.Core/DeleteHost',
       ($0.HostRef value) => value.writeToBuffer(),
       $0.Empty.fromBuffer);
+  static final _$importRdpFile = $grpc.ClientMethod<$0.RdpFile, $0.RdpImport>(
+      '/selfhold.postern.v1.Core/ImportRdpFile',
+      ($0.RdpFile value) => value.writeToBuffer(),
+      $0.RdpImport.fromBuffer);
   static final _$probeHostKey = $grpc.ClientMethod<$0.HostRef, $0.HostKey>(
       '/selfhold.postern.v1.Core/ProbeHostKey',
       ($0.HostRef value) => value.writeToBuffer(),
@@ -216,6 +241,10 @@ class CoreClient extends $grpc.Client {
       '/selfhold.postern.v1.Core/Shell',
       ($0.ShellIn value) => value.writeToBuffer(),
       $0.ShellOut.fromBuffer);
+  static final _$desktop = $grpc.ClientMethod<$0.DesktopIn, $0.DesktopOut>(
+      '/selfhold.postern.v1.Core/Desktop',
+      ($0.DesktopIn value) => value.writeToBuffer(),
+      $0.DesktopOut.fromBuffer);
   static final _$listDir = $grpc.ClientMethod<$0.DirRequest, $0.DirListing>(
       '/selfhold.postern.v1.Core/ListDir',
       ($0.DirRequest value) => value.writeToBuffer(),
@@ -299,6 +328,13 @@ abstract class CoreServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $0.HostRef.fromBuffer(value),
         ($0.Empty value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.RdpFile, $0.RdpImport>(
+        'ImportRdpFile',
+        importRdpFile_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.RdpFile.fromBuffer(value),
+        ($0.RdpImport value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.HostRef, $0.HostKey>(
         'ProbeHostKey',
         probeHostKey_Pre,
@@ -320,6 +356,13 @@ abstract class CoreServiceBase extends $grpc.Service {
         true,
         ($core.List<$core.int> value) => $0.ShellIn.fromBuffer(value),
         ($0.ShellOut value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.DesktopIn, $0.DesktopOut>(
+        'Desktop',
+        desktop,
+        true,
+        true,
+        ($core.List<$core.int> value) => $0.DesktopIn.fromBuffer(value),
+        ($0.DesktopOut value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.DirRequest, $0.DirListing>(
         'ListDir',
         listDir_Pre,
@@ -429,6 +472,14 @@ abstract class CoreServiceBase extends $grpc.Service {
   $async.Future<$0.Empty> deleteHost(
       $grpc.ServiceCall call, $0.HostRef request);
 
+  $async.Future<$0.RdpImport> importRdpFile_Pre(
+      $grpc.ServiceCall $call, $async.Future<$0.RdpFile> $request) async {
+    return importRdpFile($call, await $request);
+  }
+
+  $async.Future<$0.RdpImport> importRdpFile(
+      $grpc.ServiceCall call, $0.RdpFile request);
+
   $async.Future<$0.HostKey> probeHostKey_Pre(
       $grpc.ServiceCall $call, $async.Future<$0.HostRef> $request) async {
     return probeHostKey($call, await $request);
@@ -447,6 +498,9 @@ abstract class CoreServiceBase extends $grpc.Service {
 
   $async.Stream<$0.ShellOut> shell(
       $grpc.ServiceCall call, $async.Stream<$0.ShellIn> request);
+
+  $async.Stream<$0.DesktopOut> desktop(
+      $grpc.ServiceCall call, $async.Stream<$0.DesktopIn> request);
 
   $async.Future<$0.DirListing> listDir_Pre(
       $grpc.ServiceCall $call, $async.Future<$0.DirRequest> $request) async {

@@ -9,7 +9,7 @@ import 'i18n.dart';
 
 /// App settings of this device (UI language), kept next to the core's
 /// files. Nothing here is synced. The app starts in English; Russian only
-/// when the user picks it in the header.
+/// when the user picks it in Settings.
 abstract final class AppSettings {
   static File? _file;
 

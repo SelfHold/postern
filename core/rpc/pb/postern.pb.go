@@ -141,6 +141,52 @@ func (Event_Kind) EnumDescriptor() ([]byte, []int) {
 	return file_postern_proto_rawDescGZIP(), []int{3, 0}
 }
 
+type Host_Protocol int32
+
+const (
+	Host_SSH Host_Protocol = 0
+	Host_RDP Host_Protocol = 1 // auth is PASSWORD; host_keys hold TLS certificates
+)
+
+// Enum value maps for Host_Protocol.
+var (
+	Host_Protocol_name = map[int32]string{
+		0: "SSH",
+		1: "RDP",
+	}
+	Host_Protocol_value = map[string]int32{
+		"SSH": 0,
+		"RDP": 1,
+	}
+)
+
+func (x Host_Protocol) Enum() *Host_Protocol {
+	p := new(Host_Protocol)
+	*p = x
+	return p
+}
+
+func (x Host_Protocol) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Host_Protocol) Descriptor() protoreflect.EnumDescriptor {
+	return file_postern_proto_enumTypes[2].Descriptor()
+}
+
+func (Host_Protocol) Type() protoreflect.EnumType {
+	return &file_postern_proto_enumTypes[2]
+}
+
+func (x Host_Protocol) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Host_Protocol.Descriptor instead.
+func (Host_Protocol) EnumDescriptor() ([]byte, []int) {
+	return file_postern_proto_rawDescGZIP(), []int{4, 0}
+}
+
 type Host_Auth int32
 
 const (
@@ -180,11 +226,11 @@ func (x Host_Auth) String() string {
 }
 
 func (Host_Auth) Descriptor() protoreflect.EnumDescriptor {
-	return file_postern_proto_enumTypes[2].Descriptor()
+	return file_postern_proto_enumTypes[3].Descriptor()
 }
 
 func (Host_Auth) Type() protoreflect.EnumType {
-	return &file_postern_proto_enumTypes[2]
+	return &file_postern_proto_enumTypes[3]
 }
 
 func (x Host_Auth) Number() protoreflect.EnumNumber {
@@ -193,7 +239,7 @@ func (x Host_Auth) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Host_Auth.Descriptor instead.
 func (Host_Auth) EnumDescriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{4, 0}
+	return file_postern_proto_rawDescGZIP(), []int{4, 1}
 }
 
 type HostKey_Status int32
@@ -232,11 +278,11 @@ func (x HostKey_Status) String() string {
 }
 
 func (HostKey_Status) Descriptor() protoreflect.EnumDescriptor {
-	return file_postern_proto_enumTypes[3].Descriptor()
+	return file_postern_proto_enumTypes[4].Descriptor()
 }
 
 func (HostKey_Status) Type() protoreflect.EnumType {
-	return &file_postern_proto_enumTypes[3]
+	return &file_postern_proto_enumTypes[4]
 }
 
 func (x HostKey_Status) Number() protoreflect.EnumNumber {
@@ -245,7 +291,7 @@ func (x HostKey_Status) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use HostKey_Status.Descriptor instead.
 func (HostKey_Status) EnumDescriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{7, 0}
+	return file_postern_proto_rawDescGZIP(), []int{10, 0}
 }
 
 type Empty struct {
@@ -523,10 +569,11 @@ func (x *Event) GetMessage() string {
 type Host struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Protocol      Host_Protocol          `protobuf:"varint,18,opt,name=protocol,proto3,enum=selfhold.postern.v1.Host_Protocol" json:"protocol,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Group         string                 `protobuf:"bytes,3,opt,name=group,proto3" json:"group,omitempty"`
 	Address       string                 `protobuf:"bytes,4,opt,name=address,proto3" json:"address,omitempty"`
-	Port          uint32                 `protobuf:"varint,5,opt,name=port,proto3" json:"port,omitempty"` // 0 = 22
+	Port          uint32                 `protobuf:"varint,5,opt,name=port,proto3" json:"port,omitempty"` // 0 = the protocol's default (SSH 22, RDP 3389)
 	User          string                 `protobuf:"bytes,6,opt,name=user,proto3" json:"user,omitempty"`
 	Auth          Host_Auth              `protobuf:"varint,7,opt,name=auth,proto3,enum=selfhold.postern.v1.Host_Auth" json:"auth,omitempty"`
 	Password      string                 `protobuf:"bytes,8,opt,name=password,proto3" json:"password,omitempty"`
@@ -539,6 +586,7 @@ type Host struct {
 	KeyId         string                 `protobuf:"bytes,15,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`          // SAFE_KEY: id of the safe entry
 	Tags          []string               `protobuf:"bytes,16,rep,name=tags,proto3" json:"tags,omitempty"`
 	JumpId        string                 `protobuf:"bytes,17,opt,name=jump_id,json=jumpId,proto3" json:"jump_id,omitempty"` // connect through this host ("" = direct)
+	Gateway       *RdpGateway            `protobuf:"bytes,19,opt,name=gateway,proto3" json:"gateway,omitempty"`             // RDP: through a Remote Desktop Gateway (unset = direct)
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -578,6 +626,13 @@ func (x *Host) GetId() string {
 		return x.Id
 	}
 	return ""
+}
+
+func (x *Host) GetProtocol() Host_Protocol {
+	if x != nil {
+		return x.Protocol
+	}
+	return Host_SSH
 }
 
 func (x *Host) GetName() string {
@@ -692,6 +747,186 @@ func (x *Host) GetJumpId() string {
 	return ""
 }
 
+func (x *Host) GetGateway() *RdpGateway {
+	if x != nil {
+		return x.Gateway
+	}
+	return nil
+}
+
+type RdpGateway struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Address       string                 `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`                             // host or host:port (443)
+	BypassLocal   bool                   `protobuf:"varint,2,opt,name=bypass_local,json=bypassLocal,proto3" json:"bypass_local,omitempty"` // local addresses directly
+	User          string                 `protobuf:"bytes,3,opt,name=user,proto3" json:"user,omitempty"`                                   // "" = the host's user and password
+	Password      string                 `protobuf:"bytes,4,opt,name=password,proto3" json:"password,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RdpGateway) Reset() {
+	*x = RdpGateway{}
+	mi := &file_postern_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RdpGateway) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RdpGateway) ProtoMessage() {}
+
+func (x *RdpGateway) ProtoReflect() protoreflect.Message {
+	mi := &file_postern_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RdpGateway.ProtoReflect.Descriptor instead.
+func (*RdpGateway) Descriptor() ([]byte, []int) {
+	return file_postern_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *RdpGateway) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *RdpGateway) GetBypassLocal() bool {
+	if x != nil {
+		return x.BypassLocal
+	}
+	return false
+}
+
+func (x *RdpGateway) GetUser() string {
+	if x != nil {
+		return x.User
+	}
+	return ""
+}
+
+func (x *RdpGateway) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+type RdpFile struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"` // the file name, for the host's name
+	Data          []byte                 `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RdpFile) Reset() {
+	*x = RdpFile{}
+	mi := &file_postern_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RdpFile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RdpFile) ProtoMessage() {}
+
+func (x *RdpFile) ProtoReflect() protoreflect.Message {
+	mi := &file_postern_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RdpFile.ProtoReflect.Descriptor instead.
+func (*RdpFile) Descriptor() ([]byte, []int) {
+	return file_postern_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *RdpFile) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *RdpFile) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+type RdpImport struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Host  *Host                  `protobuf:"bytes,1,opt,name=host,proto3" json:"host,omitempty"`
+	// What the file asks for that Postern does not do ("clipboard", ...).
+	Unsupported   []string `protobuf:"bytes,2,rep,name=unsupported,proto3" json:"unsupported,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RdpImport) Reset() {
+	*x = RdpImport{}
+	mi := &file_postern_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RdpImport) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RdpImport) ProtoMessage() {}
+
+func (x *RdpImport) ProtoReflect() protoreflect.Message {
+	mi := &file_postern_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RdpImport.ProtoReflect.Descriptor instead.
+func (*RdpImport) Descriptor() ([]byte, []int) {
+	return file_postern_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *RdpImport) GetHost() *Host {
+	if x != nil {
+		return x.Host
+	}
+	return nil
+}
+
+func (x *RdpImport) GetUnsupported() []string {
+	if x != nil {
+		return x.Unsupported
+	}
+	return nil
+}
+
 type HostList struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Hosts         []*Host                `protobuf:"bytes,1,rep,name=hosts,proto3" json:"hosts,omitempty"`
@@ -701,7 +936,7 @@ type HostList struct {
 
 func (x *HostList) Reset() {
 	*x = HostList{}
-	mi := &file_postern_proto_msgTypes[5]
+	mi := &file_postern_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -713,7 +948,7 @@ func (x *HostList) String() string {
 func (*HostList) ProtoMessage() {}
 
 func (x *HostList) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[5]
+	mi := &file_postern_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -726,7 +961,7 @@ func (x *HostList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostList.ProtoReflect.Descriptor instead.
 func (*HostList) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{5}
+	return file_postern_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *HostList) GetHosts() []*Host {
@@ -745,7 +980,7 @@ type HostRef struct {
 
 func (x *HostRef) Reset() {
 	*x = HostRef{}
-	mi := &file_postern_proto_msgTypes[6]
+	mi := &file_postern_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -757,7 +992,7 @@ func (x *HostRef) String() string {
 func (*HostRef) ProtoMessage() {}
 
 func (x *HostRef) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[6]
+	mi := &file_postern_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -770,7 +1005,7 @@ func (x *HostRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostRef.ProtoReflect.Descriptor instead.
 func (*HostRef) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{6}
+	return file_postern_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *HostRef) GetId() string {
@@ -786,14 +1021,15 @@ type HostKey struct {
 	Status        HostKey_Status         `protobuf:"varint,1,opt,name=status,proto3,enum=selfhold.postern.v1.HostKey_Status" json:"status,omitempty"`
 	Key           string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`                 // authorized_keys format
 	Fingerprint   string                 `protobuf:"bytes,3,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"` // SHA256:...
-	Type          string                 `protobuf:"bytes,4,opt,name=type,proto3" json:"type,omitempty"`
+	Type          string                 `protobuf:"bytes,4,opt,name=type,proto3" json:"type,omitempty"`               // "ssh-ed25519", ...; RDP: "x509"
+	Subject       string                 `protobuf:"bytes,5,opt,name=subject,proto3" json:"subject,omitempty"`         // RDP: the certificate's subject
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HostKey) Reset() {
 	*x = HostKey{}
-	mi := &file_postern_proto_msgTypes[7]
+	mi := &file_postern_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -805,7 +1041,7 @@ func (x *HostKey) String() string {
 func (*HostKey) ProtoMessage() {}
 
 func (x *HostKey) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[7]
+	mi := &file_postern_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -818,7 +1054,7 @@ func (x *HostKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostKey.ProtoReflect.Descriptor instead.
 func (*HostKey) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{7}
+	return file_postern_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *HostKey) GetStatus() HostKey_Status {
@@ -849,6 +1085,13 @@ func (x *HostKey) GetType() string {
 	return ""
 }
 
+func (x *HostKey) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
 type TrustRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -862,7 +1105,7 @@ type TrustRequest struct {
 
 func (x *TrustRequest) Reset() {
 	*x = TrustRequest{}
-	mi := &file_postern_proto_msgTypes[8]
+	mi := &file_postern_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -874,7 +1117,7 @@ func (x *TrustRequest) String() string {
 func (*TrustRequest) ProtoMessage() {}
 
 func (x *TrustRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[8]
+	mi := &file_postern_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -887,7 +1130,7 @@ func (x *TrustRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrustRequest.ProtoReflect.Descriptor instead.
 func (*TrustRequest) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{8}
+	return file_postern_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *TrustRequest) GetId() string {
@@ -925,7 +1168,7 @@ type ShellIn struct {
 
 func (x *ShellIn) Reset() {
 	*x = ShellIn{}
-	mi := &file_postern_proto_msgTypes[9]
+	mi := &file_postern_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -937,7 +1180,7 @@ func (x *ShellIn) String() string {
 func (*ShellIn) ProtoMessage() {}
 
 func (x *ShellIn) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[9]
+	mi := &file_postern_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -950,7 +1193,7 @@ func (x *ShellIn) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShellIn.ProtoReflect.Descriptor instead.
 func (*ShellIn) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{9}
+	return file_postern_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ShellIn) GetMsg() isShellIn_Msg {
@@ -1023,7 +1266,7 @@ type ShellOut struct {
 
 func (x *ShellOut) Reset() {
 	*x = ShellOut{}
-	mi := &file_postern_proto_msgTypes[10]
+	mi := &file_postern_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1035,7 +1278,7 @@ func (x *ShellOut) String() string {
 func (*ShellOut) ProtoMessage() {}
 
 func (x *ShellOut) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[10]
+	mi := &file_postern_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1048,7 +1291,7 @@ func (x *ShellOut) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShellOut.ProtoReflect.Descriptor instead.
 func (*ShellOut) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{10}
+	return file_postern_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ShellOut) GetMsg() isShellOut_Msg {
@@ -1107,6 +1350,420 @@ func (*ShellOut_Data) isShellOut_Msg() {}
 
 func (*ShellOut_Closed) isShellOut_Msg() {}
 
+type DesktopIn struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Msg:
+	//
+	//	*DesktopIn_Open_
+	//	*DesktopIn_Pointer_
+	//	*DesktopIn_Key_
+	//	*DesktopIn_ReleaseAll
+	//	*DesktopIn_Clipboard
+	//	*DesktopIn_ClipboardPng
+	Msg           isDesktopIn_Msg `protobuf_oneof:"msg"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DesktopIn) Reset() {
+	*x = DesktopIn{}
+	mi := &file_postern_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DesktopIn) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DesktopIn) ProtoMessage() {}
+
+func (x *DesktopIn) ProtoReflect() protoreflect.Message {
+	mi := &file_postern_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DesktopIn.ProtoReflect.Descriptor instead.
+func (*DesktopIn) Descriptor() ([]byte, []int) {
+	return file_postern_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *DesktopIn) GetMsg() isDesktopIn_Msg {
+	if x != nil {
+		return x.Msg
+	}
+	return nil
+}
+
+func (x *DesktopIn) GetOpen() *DesktopIn_Open {
+	if x != nil {
+		if x, ok := x.Msg.(*DesktopIn_Open_); ok {
+			return x.Open
+		}
+	}
+	return nil
+}
+
+func (x *DesktopIn) GetPointer() *DesktopIn_Pointer {
+	if x != nil {
+		if x, ok := x.Msg.(*DesktopIn_Pointer_); ok {
+			return x.Pointer
+		}
+	}
+	return nil
+}
+
+func (x *DesktopIn) GetKey() *DesktopIn_Key {
+	if x != nil {
+		if x, ok := x.Msg.(*DesktopIn_Key_); ok {
+			return x.Key
+		}
+	}
+	return nil
+}
+
+func (x *DesktopIn) GetReleaseAll() bool {
+	if x != nil {
+		if x, ok := x.Msg.(*DesktopIn_ReleaseAll); ok {
+			return x.ReleaseAll
+		}
+	}
+	return false
+}
+
+func (x *DesktopIn) GetClipboard() string {
+	if x != nil {
+		if x, ok := x.Msg.(*DesktopIn_Clipboard); ok {
+			return x.Clipboard
+		}
+	}
+	return ""
+}
+
+func (x *DesktopIn) GetClipboardPng() []byte {
+	if x != nil {
+		if x, ok := x.Msg.(*DesktopIn_ClipboardPng); ok {
+			return x.ClipboardPng
+		}
+	}
+	return nil
+}
+
+type isDesktopIn_Msg interface {
+	isDesktopIn_Msg()
+}
+
+type DesktopIn_Open_ struct {
+	Open *DesktopIn_Open `protobuf:"bytes,1,opt,name=open,proto3,oneof"`
+}
+
+type DesktopIn_Pointer_ struct {
+	Pointer *DesktopIn_Pointer `protobuf:"bytes,2,opt,name=pointer,proto3,oneof"`
+}
+
+type DesktopIn_Key_ struct {
+	Key *DesktopIn_Key `protobuf:"bytes,3,opt,name=key,proto3,oneof"`
+}
+
+type DesktopIn_ReleaseAll struct {
+	ReleaseAll bool `protobuf:"varint,4,opt,name=release_all,json=releaseAll,proto3,oneof"` // the view lost focus: lift every key held
+}
+
+type DesktopIn_Clipboard struct {
+	Clipboard string `protobuf:"bytes,5,opt,name=clipboard,proto3,oneof"` // the text on this device's clipboard (changed)
+}
+
+type DesktopIn_ClipboardPng struct {
+	ClipboardPng []byte `protobuf:"bytes,6,opt,name=clipboard_png,json=clipboardPng,proto3,oneof"` // or an image there (PNG)
+}
+
+func (*DesktopIn_Open_) isDesktopIn_Msg() {}
+
+func (*DesktopIn_Pointer_) isDesktopIn_Msg() {}
+
+func (*DesktopIn_Key_) isDesktopIn_Msg() {}
+
+func (*DesktopIn_ReleaseAll) isDesktopIn_Msg() {}
+
+func (*DesktopIn_Clipboard) isDesktopIn_Msg() {}
+
+func (*DesktopIn_ClipboardPng) isDesktopIn_Msg() {}
+
+type DesktopOut struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Msg:
+	//
+	//	*DesktopOut_Opened
+	//	*DesktopOut_Resized
+	//	*DesktopOut_Frame
+	//	*DesktopOut_Closed
+	//	*DesktopOut_Clipboard
+	//	*DesktopOut_ClipboardPng
+	Msg           isDesktopOut_Msg `protobuf_oneof:"msg"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DesktopOut) Reset() {
+	*x = DesktopOut{}
+	mi := &file_postern_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DesktopOut) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DesktopOut) ProtoMessage() {}
+
+func (x *DesktopOut) ProtoReflect() protoreflect.Message {
+	mi := &file_postern_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DesktopOut.ProtoReflect.Descriptor instead.
+func (*DesktopOut) Descriptor() ([]byte, []int) {
+	return file_postern_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *DesktopOut) GetMsg() isDesktopOut_Msg {
+	if x != nil {
+		return x.Msg
+	}
+	return nil
+}
+
+func (x *DesktopOut) GetOpened() *DesktopOut_Size {
+	if x != nil {
+		if x, ok := x.Msg.(*DesktopOut_Opened); ok {
+			return x.Opened
+		}
+	}
+	return nil
+}
+
+func (x *DesktopOut) GetResized() *DesktopOut_Size {
+	if x != nil {
+		if x, ok := x.Msg.(*DesktopOut_Resized); ok {
+			return x.Resized
+		}
+	}
+	return nil
+}
+
+func (x *DesktopOut) GetFrame() *Frame {
+	if x != nil {
+		if x, ok := x.Msg.(*DesktopOut_Frame); ok {
+			return x.Frame
+		}
+	}
+	return nil
+}
+
+func (x *DesktopOut) GetClosed() string {
+	if x != nil {
+		if x, ok := x.Msg.(*DesktopOut_Closed); ok {
+			return x.Closed
+		}
+	}
+	return ""
+}
+
+func (x *DesktopOut) GetClipboard() string {
+	if x != nil {
+		if x, ok := x.Msg.(*DesktopOut_Clipboard); ok {
+			return x.Clipboard
+		}
+	}
+	return ""
+}
+
+func (x *DesktopOut) GetClipboardPng() []byte {
+	if x != nil {
+		if x, ok := x.Msg.(*DesktopOut_ClipboardPng); ok {
+			return x.ClipboardPng
+		}
+	}
+	return nil
+}
+
+type isDesktopOut_Msg interface {
+	isDesktopOut_Msg()
+}
+
+type DesktopOut_Opened struct {
+	Opened *DesktopOut_Size `protobuf:"bytes,1,opt,name=opened,proto3,oneof"`
+}
+
+type DesktopOut_Resized struct {
+	Resized *DesktopOut_Size `protobuf:"bytes,2,opt,name=resized,proto3,oneof"` // all pixels follow in the next frames
+}
+
+type DesktopOut_Frame struct {
+	Frame *Frame `protobuf:"bytes,3,opt,name=frame,proto3,oneof"`
+}
+
+type DesktopOut_Closed struct {
+	Closed string `protobuf:"bytes,4,opt,name=closed,proto3,oneof"` // "" = the server ended the session, else the error
+}
+
+type DesktopOut_Clipboard struct {
+	Clipboard string `protobuf:"bytes,5,opt,name=clipboard,proto3,oneof"` // text copied on the remote desktop
+}
+
+type DesktopOut_ClipboardPng struct {
+	ClipboardPng []byte `protobuf:"bytes,6,opt,name=clipboard_png,json=clipboardPng,proto3,oneof"` // or an image (PNG)
+}
+
+func (*DesktopOut_Opened) isDesktopOut_Msg() {}
+
+func (*DesktopOut_Resized) isDesktopOut_Msg() {}
+
+func (*DesktopOut_Frame) isDesktopOut_Msg() {}
+
+func (*DesktopOut_Closed) isDesktopOut_Msg() {}
+
+func (*DesktopOut_Clipboard) isDesktopOut_Msg() {}
+
+func (*DesktopOut_ClipboardPng) isDesktopOut_Msg() {}
+
+// Frame: changed parts of the desktop. Pixels are BGRA, 4 bytes each,
+// rows top to bottom with no padding (stride = width * 4), alpha 255.
+type Frame struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rects         []*Rect                `protobuf:"bytes,1,rep,name=rects,proto3" json:"rects,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Frame) Reset() {
+	*x = Frame{}
+	mi := &file_postern_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Frame) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Frame) ProtoMessage() {}
+
+func (x *Frame) ProtoReflect() protoreflect.Message {
+	mi := &file_postern_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Frame.ProtoReflect.Descriptor instead.
+func (*Frame) Descriptor() ([]byte, []int) {
+	return file_postern_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *Frame) GetRects() []*Rect {
+	if x != nil {
+		return x.Rects
+	}
+	return nil
+}
+
+type Rect struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	X             uint32                 `protobuf:"varint,1,opt,name=x,proto3" json:"x,omitempty"`
+	Y             uint32                 `protobuf:"varint,2,opt,name=y,proto3" json:"y,omitempty"`
+	Width         uint32                 `protobuf:"varint,3,opt,name=width,proto3" json:"width,omitempty"`
+	Height        uint32                 `protobuf:"varint,4,opt,name=height,proto3" json:"height,omitempty"`
+	Pixels        []byte                 `protobuf:"bytes,5,opt,name=pixels,proto3" json:"pixels,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Rect) Reset() {
+	*x = Rect{}
+	mi := &file_postern_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Rect) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Rect) ProtoMessage() {}
+
+func (x *Rect) ProtoReflect() protoreflect.Message {
+	mi := &file_postern_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Rect.ProtoReflect.Descriptor instead.
+func (*Rect) Descriptor() ([]byte, []int) {
+	return file_postern_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *Rect) GetX() uint32 {
+	if x != nil {
+		return x.X
+	}
+	return 0
+}
+
+func (x *Rect) GetY() uint32 {
+	if x != nil {
+		return x.Y
+	}
+	return 0
+}
+
+func (x *Rect) GetWidth() uint32 {
+	if x != nil {
+		return x.Width
+	}
+	return 0
+}
+
+func (x *Rect) GetHeight() uint32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
+func (x *Rect) GetPixels() []byte {
+	if x != nil {
+		return x.Pixels
+	}
+	return nil
+}
+
 type Entry struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -1121,7 +1778,7 @@ type Entry struct {
 
 func (x *Entry) Reset() {
 	*x = Entry{}
-	mi := &file_postern_proto_msgTypes[11]
+	mi := &file_postern_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1133,7 +1790,7 @@ func (x *Entry) String() string {
 func (*Entry) ProtoMessage() {}
 
 func (x *Entry) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[11]
+	mi := &file_postern_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1146,7 +1803,7 @@ func (x *Entry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Entry.ProtoReflect.Descriptor instead.
 func (*Entry) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{11}
+	return file_postern_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Entry) GetName() string {
@@ -1201,7 +1858,7 @@ type DirRequest struct {
 
 func (x *DirRequest) Reset() {
 	*x = DirRequest{}
-	mi := &file_postern_proto_msgTypes[12]
+	mi := &file_postern_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1213,7 +1870,7 @@ func (x *DirRequest) String() string {
 func (*DirRequest) ProtoMessage() {}
 
 func (x *DirRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[12]
+	mi := &file_postern_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1226,7 +1883,7 @@ func (x *DirRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirRequest.ProtoReflect.Descriptor instead.
 func (*DirRequest) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{12}
+	return file_postern_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *DirRequest) GetSide() string {
@@ -1253,7 +1910,7 @@ type DirListing struct {
 
 func (x *DirListing) Reset() {
 	*x = DirListing{}
-	mi := &file_postern_proto_msgTypes[13]
+	mi := &file_postern_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1265,7 +1922,7 @@ func (x *DirListing) String() string {
 func (*DirListing) ProtoMessage() {}
 
 func (x *DirListing) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[13]
+	mi := &file_postern_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1278,7 +1935,7 @@ func (x *DirListing) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirListing.ProtoReflect.Descriptor instead.
 func (*DirListing) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{13}
+	return file_postern_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DirListing) GetPath() string {
@@ -1305,7 +1962,7 @@ type PathRequest struct {
 
 func (x *PathRequest) Reset() {
 	*x = PathRequest{}
-	mi := &file_postern_proto_msgTypes[14]
+	mi := &file_postern_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1317,7 +1974,7 @@ func (x *PathRequest) String() string {
 func (*PathRequest) ProtoMessage() {}
 
 func (x *PathRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[14]
+	mi := &file_postern_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1330,7 +1987,7 @@ func (x *PathRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PathRequest.ProtoReflect.Descriptor instead.
 func (*PathRequest) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{14}
+	return file_postern_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *PathRequest) GetSide() string {
@@ -1357,7 +2014,7 @@ type PathsRequest struct {
 
 func (x *PathsRequest) Reset() {
 	*x = PathsRequest{}
-	mi := &file_postern_proto_msgTypes[15]
+	mi := &file_postern_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1369,7 +2026,7 @@ func (x *PathsRequest) String() string {
 func (*PathsRequest) ProtoMessage() {}
 
 func (x *PathsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[15]
+	mi := &file_postern_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1382,7 +2039,7 @@ func (x *PathsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PathsRequest.ProtoReflect.Descriptor instead.
 func (*PathsRequest) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{15}
+	return file_postern_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *PathsRequest) GetSide() string {
@@ -1410,7 +2067,7 @@ type RenameRequest struct {
 
 func (x *RenameRequest) Reset() {
 	*x = RenameRequest{}
-	mi := &file_postern_proto_msgTypes[16]
+	mi := &file_postern_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1422,7 +2079,7 @@ func (x *RenameRequest) String() string {
 func (*RenameRequest) ProtoMessage() {}
 
 func (x *RenameRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[16]
+	mi := &file_postern_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1435,7 +2092,7 @@ func (x *RenameRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameRequest.ProtoReflect.Descriptor instead.
 func (*RenameRequest) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{16}
+	return file_postern_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *RenameRequest) GetSide() string {
@@ -1473,7 +2130,7 @@ type TransferRequest struct {
 
 func (x *TransferRequest) Reset() {
 	*x = TransferRequest{}
-	mi := &file_postern_proto_msgTypes[17]
+	mi := &file_postern_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1485,7 +2142,7 @@ func (x *TransferRequest) String() string {
 func (*TransferRequest) ProtoMessage() {}
 
 func (x *TransferRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[17]
+	mi := &file_postern_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1498,7 +2155,7 @@ func (x *TransferRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransferRequest.ProtoReflect.Descriptor instead.
 func (*TransferRequest) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{17}
+	return file_postern_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *TransferRequest) GetSrcSide() string {
@@ -1557,7 +2214,7 @@ type TransferProgress struct {
 
 func (x *TransferProgress) Reset() {
 	*x = TransferProgress{}
-	mi := &file_postern_proto_msgTypes[18]
+	mi := &file_postern_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1569,7 +2226,7 @@ func (x *TransferProgress) String() string {
 func (*TransferProgress) ProtoMessage() {}
 
 func (x *TransferProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[18]
+	mi := &file_postern_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1582,7 +2239,7 @@ func (x *TransferProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransferProgress.ProtoReflect.Descriptor instead.
 func (*TransferProgress) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{18}
+	return file_postern_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *TransferProgress) GetDoneBytes() int64 {
@@ -1641,7 +2298,7 @@ type SafeKey struct {
 
 func (x *SafeKey) Reset() {
 	*x = SafeKey{}
-	mi := &file_postern_proto_msgTypes[19]
+	mi := &file_postern_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1653,7 +2310,7 @@ func (x *SafeKey) String() string {
 func (*SafeKey) ProtoMessage() {}
 
 func (x *SafeKey) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[19]
+	mi := &file_postern_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1666,7 +2323,7 @@ func (x *SafeKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SafeKey.ProtoReflect.Descriptor instead.
 func (*SafeKey) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{19}
+	return file_postern_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *SafeKey) GetId() string {
@@ -1722,7 +2379,7 @@ type SafeKeyList struct {
 
 func (x *SafeKeyList) Reset() {
 	*x = SafeKeyList{}
-	mi := &file_postern_proto_msgTypes[20]
+	mi := &file_postern_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1734,7 +2391,7 @@ func (x *SafeKeyList) String() string {
 func (*SafeKeyList) ProtoMessage() {}
 
 func (x *SafeKeyList) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[20]
+	mi := &file_postern_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1747,7 +2404,7 @@ func (x *SafeKeyList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SafeKeyList.ProtoReflect.Descriptor instead.
 func (*SafeKeyList) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{20}
+	return file_postern_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SafeKeyList) GetKeys() []*SafeKey {
@@ -1775,7 +2432,7 @@ type ShellIn_Open struct {
 
 func (x *ShellIn_Open) Reset() {
 	*x = ShellIn_Open{}
-	mi := &file_postern_proto_msgTypes[21]
+	mi := &file_postern_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1787,7 +2444,7 @@ func (x *ShellIn_Open) String() string {
 func (*ShellIn_Open) ProtoMessage() {}
 
 func (x *ShellIn_Open) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[21]
+	mi := &file_postern_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1800,7 +2457,7 @@ func (x *ShellIn_Open) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShellIn_Open.ProtoReflect.Descriptor instead.
 func (*ShellIn_Open) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{9, 0}
+	return file_postern_proto_rawDescGZIP(), []int{12, 0}
 }
 
 func (x *ShellIn_Open) GetHostId() string {
@@ -1834,7 +2491,7 @@ type ShellIn_Resize struct {
 
 func (x *ShellIn_Resize) Reset() {
 	*x = ShellIn_Resize{}
-	mi := &file_postern_proto_msgTypes[22]
+	mi := &file_postern_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1846,7 +2503,7 @@ func (x *ShellIn_Resize) String() string {
 func (*ShellIn_Resize) ProtoMessage() {}
 
 func (x *ShellIn_Resize) ProtoReflect() protoreflect.Message {
-	mi := &file_postern_proto_msgTypes[22]
+	mi := &file_postern_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1859,7 +2516,7 @@ func (x *ShellIn_Resize) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShellIn_Resize.ProtoReflect.Descriptor instead.
 func (*ShellIn_Resize) Descriptor() ([]byte, []int) {
-	return file_postern_proto_rawDescGZIP(), []int{9, 1}
+	return file_postern_proto_rawDescGZIP(), []int{12, 1}
 }
 
 func (x *ShellIn_Resize) GetCols() uint32 {
@@ -1872,6 +2529,251 @@ func (x *ShellIn_Resize) GetCols() uint32 {
 func (x *ShellIn_Resize) GetRows() uint32 {
 	if x != nil {
 		return x.Rows
+	}
+	return 0
+}
+
+type DesktopIn_Open struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	HostId        string                 `protobuf:"bytes,1,opt,name=host_id,json=hostId,proto3" json:"host_id,omitempty"`
+	Width         uint32                 `protobuf:"varint,2,opt,name=width,proto3" json:"width,omitempty"` // the desktop size to ask for, in pixels
+	Height        uint32                 `protobuf:"varint,3,opt,name=height,proto3" json:"height,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DesktopIn_Open) Reset() {
+	*x = DesktopIn_Open{}
+	mi := &file_postern_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DesktopIn_Open) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DesktopIn_Open) ProtoMessage() {}
+
+func (x *DesktopIn_Open) ProtoReflect() protoreflect.Message {
+	mi := &file_postern_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DesktopIn_Open.ProtoReflect.Descriptor instead.
+func (*DesktopIn_Open) Descriptor() ([]byte, []int) {
+	return file_postern_proto_rawDescGZIP(), []int{14, 0}
+}
+
+func (x *DesktopIn_Open) GetHostId() string {
+	if x != nil {
+		return x.HostId
+	}
+	return ""
+}
+
+func (x *DesktopIn_Open) GetWidth() uint32 {
+	if x != nil {
+		return x.Width
+	}
+	return 0
+}
+
+func (x *DesktopIn_Open) GetHeight() uint32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
+// Pointer: the position on the desktop and the buttons held now; wheel
+// and hwheel are steps (+ up / right) since the last message.
+type DesktopIn_Pointer struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	X             int32                  `protobuf:"varint,1,opt,name=x,proto3" json:"x,omitempty"`
+	Y             int32                  `protobuf:"varint,2,opt,name=y,proto3" json:"y,omitempty"`
+	Buttons       uint32                 `protobuf:"varint,3,opt,name=buttons,proto3" json:"buttons,omitempty"` // bit 0 left, 1 right, 2 middle, 3 back, 4 forward
+	Wheel         int32                  `protobuf:"varint,4,opt,name=wheel,proto3" json:"wheel,omitempty"`
+	Hwheel        int32                  `protobuf:"varint,5,opt,name=hwheel,proto3" json:"hwheel,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DesktopIn_Pointer) Reset() {
+	*x = DesktopIn_Pointer{}
+	mi := &file_postern_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DesktopIn_Pointer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DesktopIn_Pointer) ProtoMessage() {}
+
+func (x *DesktopIn_Pointer) ProtoReflect() protoreflect.Message {
+	mi := &file_postern_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DesktopIn_Pointer.ProtoReflect.Descriptor instead.
+func (*DesktopIn_Pointer) Descriptor() ([]byte, []int) {
+	return file_postern_proto_rawDescGZIP(), []int{14, 1}
+}
+
+func (x *DesktopIn_Pointer) GetX() int32 {
+	if x != nil {
+		return x.X
+	}
+	return 0
+}
+
+func (x *DesktopIn_Pointer) GetY() int32 {
+	if x != nil {
+		return x.Y
+	}
+	return 0
+}
+
+func (x *DesktopIn_Pointer) GetButtons() uint32 {
+	if x != nil {
+		return x.Buttons
+	}
+	return 0
+}
+
+func (x *DesktopIn_Pointer) GetWheel() int32 {
+	if x != nil {
+		return x.Wheel
+	}
+	return 0
+}
+
+func (x *DesktopIn_Pointer) GetHwheel() int32 {
+	if x != nil {
+		return x.Hwheel
+	}
+	return 0
+}
+
+// Key: a physical key by its USB HID usage (page << 16 | id, as
+// Flutter's PhysicalKeyboardKey.usbHidUsage); the core maps it to a
+// scancode, so the server's layout decides the character.
+type DesktopIn_Key struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Usage         uint32                 `protobuf:"varint,1,opt,name=usage,proto3" json:"usage,omitempty"`
+	Down          bool                   `protobuf:"varint,2,opt,name=down,proto3" json:"down,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DesktopIn_Key) Reset() {
+	*x = DesktopIn_Key{}
+	mi := &file_postern_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DesktopIn_Key) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DesktopIn_Key) ProtoMessage() {}
+
+func (x *DesktopIn_Key) ProtoReflect() protoreflect.Message {
+	mi := &file_postern_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DesktopIn_Key.ProtoReflect.Descriptor instead.
+func (*DesktopIn_Key) Descriptor() ([]byte, []int) {
+	return file_postern_proto_rawDescGZIP(), []int{14, 2}
+}
+
+func (x *DesktopIn_Key) GetUsage() uint32 {
+	if x != nil {
+		return x.Usage
+	}
+	return 0
+}
+
+func (x *DesktopIn_Key) GetDown() bool {
+	if x != nil {
+		return x.Down
+	}
+	return false
+}
+
+type DesktopOut_Size struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Width         uint32                 `protobuf:"varint,1,opt,name=width,proto3" json:"width,omitempty"`
+	Height        uint32                 `protobuf:"varint,2,opt,name=height,proto3" json:"height,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DesktopOut_Size) Reset() {
+	*x = DesktopOut_Size{}
+	mi := &file_postern_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DesktopOut_Size) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DesktopOut_Size) ProtoMessage() {}
+
+func (x *DesktopOut_Size) ProtoReflect() protoreflect.Message {
+	mi := &file_postern_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DesktopOut_Size.ProtoReflect.Descriptor instead.
+func (*DesktopOut_Size) Descriptor() ([]byte, []int) {
+	return file_postern_proto_rawDescGZIP(), []int{15, 0}
+}
+
+func (x *DesktopOut_Size) GetWidth() uint32 {
+	if x != nil {
+		return x.Width
+	}
+	return 0
+}
+
+func (x *DesktopOut_Size) GetHeight() uint32 {
+	if x != nil {
+		return x.Height
 	}
 	return 0
 }
@@ -1920,9 +2822,10 @@ const file_postern_proto_rawDesc = "" +
 	"\x04Kind\x12\x14\n" +
 	"\x10KIND_UNSPECIFIED\x10\x00\x12\t\n" +
 	"\x05HOSTS\x10\x01\x12\b\n" +
-	"\x04SYNC\x10\x02\"\x94\x04\n" +
+	"\x04SYNC\x10\x02\"\xad\x05\n" +
 	"\x04Host\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12>\n" +
+	"\bprotocol\x18\x12 \x01(\x0e2\".selfhold.postern.v1.Host.ProtocolR\bprotocol\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05group\x18\x03 \x01(\tR\x05group\x12\x18\n" +
 	"\aaddress\x18\x04 \x01(\tR\aaddress\x12\x12\n" +
@@ -1943,22 +2846,39 @@ const file_postern_proto_rawDesc = "" +
 	"\tstart_dir\x18\x0e \x01(\tR\bstartDir\x12\x15\n" +
 	"\x06key_id\x18\x0f \x01(\tR\x05keyId\x12\x12\n" +
 	"\x04tags\x18\x10 \x03(\tR\x04tags\x12\x17\n" +
-	"\ajump_id\x18\x11 \x01(\tR\x06jumpId\"L\n" +
+	"\ajump_id\x18\x11 \x01(\tR\x06jumpId\x129\n" +
+	"\agateway\x18\x13 \x01(\v2\x1f.selfhold.postern.v1.RdpGatewayR\agateway\"\x1c\n" +
+	"\bProtocol\x12\a\n" +
+	"\x03SSH\x10\x00\x12\a\n" +
+	"\x03RDP\x10\x01\"L\n" +
 	"\x04Auth\x12\x14\n" +
 	"\x10AUTH_UNSPECIFIED\x10\x00\x12\f\n" +
 	"\bPASSWORD\x10\x01\x12\a\n" +
 	"\x03KEY\x10\x02\x12\t\n" +
 	"\x05AGENT\x10\x03\x12\f\n" +
-	"\bSAFE_KEY\x10\x04\";\n" +
+	"\bSAFE_KEY\x10\x04\"y\n" +
+	"\n" +
+	"RdpGateway\x12\x18\n" +
+	"\aaddress\x18\x01 \x01(\tR\aaddress\x12!\n" +
+	"\fbypass_local\x18\x02 \x01(\bR\vbypassLocal\x12\x12\n" +
+	"\x04user\x18\x03 \x01(\tR\x04user\x12\x1a\n" +
+	"\bpassword\x18\x04 \x01(\tR\bpassword\"1\n" +
+	"\aRdpFile\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\"\\\n" +
+	"\tRdpImport\x12-\n" +
+	"\x04host\x18\x01 \x01(\v2\x19.selfhold.postern.v1.HostR\x04host\x12 \n" +
+	"\vunsupported\x18\x02 \x03(\tR\vunsupported\";\n" +
 	"\bHostList\x12/\n" +
 	"\x05hosts\x18\x01 \x03(\v2\x19.selfhold.postern.v1.HostR\x05hosts\"\x19\n" +
 	"\aHostRef\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xd5\x01\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xef\x01\n" +
 	"\aHostKey\x12;\n" +
 	"\x06status\x18\x01 \x01(\x0e2#.selfhold.postern.v1.HostKey.StatusR\x06status\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12 \n" +
 	"\vfingerprint\x18\x03 \x01(\tR\vfingerprint\x12\x12\n" +
-	"\x04type\x18\x04 \x01(\tR\x04type\"E\n" +
+	"\x04type\x18\x04 \x01(\tR\x04type\x12\x18\n" +
+	"\asubject\x18\x05 \x01(\tR\asubject\"E\n" +
 	"\x06Status\x12\x16\n" +
 	"\x12STATUS_UNSPECIFIED\x10\x00\x12\t\n" +
 	"\x05KNOWN\x10\x01\x12\v\n" +
@@ -1984,7 +2904,49 @@ const file_postern_proto_rawDesc = "" +
 	"\x06opened\x18\x01 \x01(\bH\x00R\x06opened\x12\x14\n" +
 	"\x04data\x18\x02 \x01(\fH\x00R\x04data\x12\x18\n" +
 	"\x06closed\x18\x03 \x01(\tH\x00R\x06closedB\x05\n" +
-	"\x03msg\"\x8a\x01\n" +
+	"\x03msg\"\xa2\x04\n" +
+	"\tDesktopIn\x129\n" +
+	"\x04open\x18\x01 \x01(\v2#.selfhold.postern.v1.DesktopIn.OpenH\x00R\x04open\x12B\n" +
+	"\apointer\x18\x02 \x01(\v2&.selfhold.postern.v1.DesktopIn.PointerH\x00R\apointer\x126\n" +
+	"\x03key\x18\x03 \x01(\v2\".selfhold.postern.v1.DesktopIn.KeyH\x00R\x03key\x12!\n" +
+	"\vrelease_all\x18\x04 \x01(\bH\x00R\n" +
+	"releaseAll\x12\x1e\n" +
+	"\tclipboard\x18\x05 \x01(\tH\x00R\tclipboard\x12%\n" +
+	"\rclipboard_png\x18\x06 \x01(\fH\x00R\fclipboardPng\x1aM\n" +
+	"\x04Open\x12\x17\n" +
+	"\ahost_id\x18\x01 \x01(\tR\x06hostId\x12\x14\n" +
+	"\x05width\x18\x02 \x01(\rR\x05width\x12\x16\n" +
+	"\x06height\x18\x03 \x01(\rR\x06height\x1am\n" +
+	"\aPointer\x12\f\n" +
+	"\x01x\x18\x01 \x01(\x05R\x01x\x12\f\n" +
+	"\x01y\x18\x02 \x01(\x05R\x01y\x12\x18\n" +
+	"\abuttons\x18\x03 \x01(\rR\abuttons\x12\x14\n" +
+	"\x05wheel\x18\x04 \x01(\x05R\x05wheel\x12\x16\n" +
+	"\x06hwheel\x18\x05 \x01(\x05R\x06hwheel\x1a/\n" +
+	"\x03Key\x12\x14\n" +
+	"\x05usage\x18\x01 \x01(\rR\x05usage\x12\x12\n" +
+	"\x04down\x18\x02 \x01(\bR\x04downB\x05\n" +
+	"\x03msg\"\xe0\x02\n" +
+	"\n" +
+	"DesktopOut\x12>\n" +
+	"\x06opened\x18\x01 \x01(\v2$.selfhold.postern.v1.DesktopOut.SizeH\x00R\x06opened\x12@\n" +
+	"\aresized\x18\x02 \x01(\v2$.selfhold.postern.v1.DesktopOut.SizeH\x00R\aresized\x122\n" +
+	"\x05frame\x18\x03 \x01(\v2\x1a.selfhold.postern.v1.FrameH\x00R\x05frame\x12\x18\n" +
+	"\x06closed\x18\x04 \x01(\tH\x00R\x06closed\x12\x1e\n" +
+	"\tclipboard\x18\x05 \x01(\tH\x00R\tclipboard\x12%\n" +
+	"\rclipboard_png\x18\x06 \x01(\fH\x00R\fclipboardPng\x1a4\n" +
+	"\x04Size\x12\x14\n" +
+	"\x05width\x18\x01 \x01(\rR\x05width\x12\x16\n" +
+	"\x06height\x18\x02 \x01(\rR\x06heightB\x05\n" +
+	"\x03msg\"8\n" +
+	"\x05Frame\x12/\n" +
+	"\x05rects\x18\x01 \x03(\v2\x19.selfhold.postern.v1.RectR\x05rects\"h\n" +
+	"\x04Rect\x12\f\n" +
+	"\x01x\x18\x01 \x01(\rR\x01x\x12\f\n" +
+	"\x01y\x18\x02 \x01(\rR\x01y\x12\x14\n" +
+	"\x05width\x18\x03 \x01(\rR\x05width\x12\x16\n" +
+	"\x06height\x18\x04 \x01(\rR\x06height\x12\x16\n" +
+	"\x06pixels\x18\x05 \x01(\fR\x06pixels\"\x8a\x01\n" +
 	"\x05Entry\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x10\n" +
 	"\x03dir\x18\x02 \x01(\bR\x03dir\x12\x12\n" +
@@ -2039,18 +3001,19 @@ const file_postern_proto_rawDesc = "" +
 	"\acomment\x18\x06 \x01(\tR\acomment\"a\n" +
 	"\vSafeKeyList\x120\n" +
 	"\x04keys\x18\x01 \x03(\v2\x1c.selfhold.postern.v1.SafeKeyR\x04keys\x12 \n" +
-	"\vunavailable\x18\x02 \x01(\tR\vunavailable2\xbb\n" +
-	"\n" +
+	"\vunavailable\x18\x02 \x01(\tR\vunavailable2\xda\v\n" +
 	"\x04Core\x12B\n" +
 	"\bGetState\x12\x1a.selfhold.postern.v1.Empty\x1a\x1a.selfhold.postern.v1.State\x12B\n" +
 	"\x06Events\x12\x1a.selfhold.postern.v1.Empty\x1a\x1a.selfhold.postern.v1.Event0\x01\x12F\n" +
 	"\tListHosts\x12\x1a.selfhold.postern.v1.Empty\x1a\x1d.selfhold.postern.v1.HostList\x12@\n" +
 	"\bSaveHost\x12\x19.selfhold.postern.v1.Host\x1a\x19.selfhold.postern.v1.Host\x12F\n" +
 	"\n" +
-	"DeleteHost\x12\x1c.selfhold.postern.v1.HostRef\x1a\x1a.selfhold.postern.v1.Empty\x12J\n" +
+	"DeleteHost\x12\x1c.selfhold.postern.v1.HostRef\x1a\x1a.selfhold.postern.v1.Empty\x12M\n" +
+	"\rImportRdpFile\x12\x1c.selfhold.postern.v1.RdpFile\x1a\x1e.selfhold.postern.v1.RdpImport\x12J\n" +
 	"\fProbeHostKey\x12\x1c.selfhold.postern.v1.HostRef\x1a\x1c.selfhold.postern.v1.HostKey\x12L\n" +
 	"\fTrustHostKey\x12!.selfhold.postern.v1.TrustRequest\x1a\x19.selfhold.postern.v1.Host\x12H\n" +
-	"\x05Shell\x12\x1c.selfhold.postern.v1.ShellIn\x1a\x1d.selfhold.postern.v1.ShellOut(\x010\x01\x12K\n" +
+	"\x05Shell\x12\x1c.selfhold.postern.v1.ShellIn\x1a\x1d.selfhold.postern.v1.ShellOut(\x010\x01\x12N\n" +
+	"\aDesktop\x12\x1e.selfhold.postern.v1.DesktopIn\x1a\x1f.selfhold.postern.v1.DesktopOut(\x010\x01\x12K\n" +
 	"\aListDir\x12\x1f.selfhold.postern.v1.DirRequest\x1a\x1f.selfhold.postern.v1.DirListing\x12G\n" +
 	"\aMakeDir\x12 .selfhold.postern.v1.PathRequest\x1a\x1a.selfhold.postern.v1.Empty\x12G\n" +
 	"\x06Remove\x12!.selfhold.postern.v1.PathsRequest\x1a\x1a.selfhold.postern.v1.Empty\x12H\n" +
@@ -2075,89 +3038,115 @@ func file_postern_proto_rawDescGZIP() []byte {
 	return file_postern_proto_rawDescData
 }
 
-var file_postern_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_postern_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_postern_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_postern_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_postern_proto_goTypes = []any{
-	(SyncState_Phase)(0),     // 0: selfhold.postern.v1.SyncState.Phase
-	(Event_Kind)(0),          // 1: selfhold.postern.v1.Event.Kind
-	(Host_Auth)(0),           // 2: selfhold.postern.v1.Host.Auth
-	(HostKey_Status)(0),      // 3: selfhold.postern.v1.HostKey.Status
-	(*Empty)(nil),            // 4: selfhold.postern.v1.Empty
-	(*State)(nil),            // 5: selfhold.postern.v1.State
-	(*SyncState)(nil),        // 6: selfhold.postern.v1.SyncState
-	(*Event)(nil),            // 7: selfhold.postern.v1.Event
-	(*Host)(nil),             // 8: selfhold.postern.v1.Host
-	(*HostList)(nil),         // 9: selfhold.postern.v1.HostList
-	(*HostRef)(nil),          // 10: selfhold.postern.v1.HostRef
-	(*HostKey)(nil),          // 11: selfhold.postern.v1.HostKey
-	(*TrustRequest)(nil),     // 12: selfhold.postern.v1.TrustRequest
-	(*ShellIn)(nil),          // 13: selfhold.postern.v1.ShellIn
-	(*ShellOut)(nil),         // 14: selfhold.postern.v1.ShellOut
-	(*Entry)(nil),            // 15: selfhold.postern.v1.Entry
-	(*DirRequest)(nil),       // 16: selfhold.postern.v1.DirRequest
-	(*DirListing)(nil),       // 17: selfhold.postern.v1.DirListing
-	(*PathRequest)(nil),      // 18: selfhold.postern.v1.PathRequest
-	(*PathsRequest)(nil),     // 19: selfhold.postern.v1.PathsRequest
-	(*RenameRequest)(nil),    // 20: selfhold.postern.v1.RenameRequest
-	(*TransferRequest)(nil),  // 21: selfhold.postern.v1.TransferRequest
-	(*TransferProgress)(nil), // 22: selfhold.postern.v1.TransferProgress
-	(*SafeKey)(nil),          // 23: selfhold.postern.v1.SafeKey
-	(*SafeKeyList)(nil),      // 24: selfhold.postern.v1.SafeKeyList
-	(*ShellIn_Open)(nil),     // 25: selfhold.postern.v1.ShellIn.Open
-	(*ShellIn_Resize)(nil),   // 26: selfhold.postern.v1.ShellIn.Resize
+	(SyncState_Phase)(0),      // 0: selfhold.postern.v1.SyncState.Phase
+	(Event_Kind)(0),           // 1: selfhold.postern.v1.Event.Kind
+	(Host_Protocol)(0),        // 2: selfhold.postern.v1.Host.Protocol
+	(Host_Auth)(0),            // 3: selfhold.postern.v1.Host.Auth
+	(HostKey_Status)(0),       // 4: selfhold.postern.v1.HostKey.Status
+	(*Empty)(nil),             // 5: selfhold.postern.v1.Empty
+	(*State)(nil),             // 6: selfhold.postern.v1.State
+	(*SyncState)(nil),         // 7: selfhold.postern.v1.SyncState
+	(*Event)(nil),             // 8: selfhold.postern.v1.Event
+	(*Host)(nil),              // 9: selfhold.postern.v1.Host
+	(*RdpGateway)(nil),        // 10: selfhold.postern.v1.RdpGateway
+	(*RdpFile)(nil),           // 11: selfhold.postern.v1.RdpFile
+	(*RdpImport)(nil),         // 12: selfhold.postern.v1.RdpImport
+	(*HostList)(nil),          // 13: selfhold.postern.v1.HostList
+	(*HostRef)(nil),           // 14: selfhold.postern.v1.HostRef
+	(*HostKey)(nil),           // 15: selfhold.postern.v1.HostKey
+	(*TrustRequest)(nil),      // 16: selfhold.postern.v1.TrustRequest
+	(*ShellIn)(nil),           // 17: selfhold.postern.v1.ShellIn
+	(*ShellOut)(nil),          // 18: selfhold.postern.v1.ShellOut
+	(*DesktopIn)(nil),         // 19: selfhold.postern.v1.DesktopIn
+	(*DesktopOut)(nil),        // 20: selfhold.postern.v1.DesktopOut
+	(*Frame)(nil),             // 21: selfhold.postern.v1.Frame
+	(*Rect)(nil),              // 22: selfhold.postern.v1.Rect
+	(*Entry)(nil),             // 23: selfhold.postern.v1.Entry
+	(*DirRequest)(nil),        // 24: selfhold.postern.v1.DirRequest
+	(*DirListing)(nil),        // 25: selfhold.postern.v1.DirListing
+	(*PathRequest)(nil),       // 26: selfhold.postern.v1.PathRequest
+	(*PathsRequest)(nil),      // 27: selfhold.postern.v1.PathsRequest
+	(*RenameRequest)(nil),     // 28: selfhold.postern.v1.RenameRequest
+	(*TransferRequest)(nil),   // 29: selfhold.postern.v1.TransferRequest
+	(*TransferProgress)(nil),  // 30: selfhold.postern.v1.TransferProgress
+	(*SafeKey)(nil),           // 31: selfhold.postern.v1.SafeKey
+	(*SafeKeyList)(nil),       // 32: selfhold.postern.v1.SafeKeyList
+	(*ShellIn_Open)(nil),      // 33: selfhold.postern.v1.ShellIn.Open
+	(*ShellIn_Resize)(nil),    // 34: selfhold.postern.v1.ShellIn.Resize
+	(*DesktopIn_Open)(nil),    // 35: selfhold.postern.v1.DesktopIn.Open
+	(*DesktopIn_Pointer)(nil), // 36: selfhold.postern.v1.DesktopIn.Pointer
+	(*DesktopIn_Key)(nil),     // 37: selfhold.postern.v1.DesktopIn.Key
+	(*DesktopOut_Size)(nil),   // 38: selfhold.postern.v1.DesktopOut.Size
 }
 var file_postern_proto_depIdxs = []int32{
-	6,  // 0: selfhold.postern.v1.State.sync:type_name -> selfhold.postern.v1.SyncState
+	7,  // 0: selfhold.postern.v1.State.sync:type_name -> selfhold.postern.v1.SyncState
 	0,  // 1: selfhold.postern.v1.SyncState.phase:type_name -> selfhold.postern.v1.SyncState.Phase
 	1,  // 2: selfhold.postern.v1.Event.kind:type_name -> selfhold.postern.v1.Event.Kind
-	2,  // 3: selfhold.postern.v1.Host.auth:type_name -> selfhold.postern.v1.Host.Auth
-	8,  // 4: selfhold.postern.v1.HostList.hosts:type_name -> selfhold.postern.v1.Host
-	3,  // 5: selfhold.postern.v1.HostKey.status:type_name -> selfhold.postern.v1.HostKey.Status
-	25, // 6: selfhold.postern.v1.ShellIn.open:type_name -> selfhold.postern.v1.ShellIn.Open
-	26, // 7: selfhold.postern.v1.ShellIn.resize:type_name -> selfhold.postern.v1.ShellIn.Resize
-	15, // 8: selfhold.postern.v1.DirListing.entries:type_name -> selfhold.postern.v1.Entry
-	23, // 9: selfhold.postern.v1.SafeKeyList.keys:type_name -> selfhold.postern.v1.SafeKey
-	4,  // 10: selfhold.postern.v1.Core.GetState:input_type -> selfhold.postern.v1.Empty
-	4,  // 11: selfhold.postern.v1.Core.Events:input_type -> selfhold.postern.v1.Empty
-	4,  // 12: selfhold.postern.v1.Core.ListHosts:input_type -> selfhold.postern.v1.Empty
-	8,  // 13: selfhold.postern.v1.Core.SaveHost:input_type -> selfhold.postern.v1.Host
-	10, // 14: selfhold.postern.v1.Core.DeleteHost:input_type -> selfhold.postern.v1.HostRef
-	10, // 15: selfhold.postern.v1.Core.ProbeHostKey:input_type -> selfhold.postern.v1.HostRef
-	12, // 16: selfhold.postern.v1.Core.TrustHostKey:input_type -> selfhold.postern.v1.TrustRequest
-	13, // 17: selfhold.postern.v1.Core.Shell:input_type -> selfhold.postern.v1.ShellIn
-	16, // 18: selfhold.postern.v1.Core.ListDir:input_type -> selfhold.postern.v1.DirRequest
-	18, // 19: selfhold.postern.v1.Core.MakeDir:input_type -> selfhold.postern.v1.PathRequest
-	19, // 20: selfhold.postern.v1.Core.Remove:input_type -> selfhold.postern.v1.PathsRequest
-	20, // 21: selfhold.postern.v1.Core.Rename:input_type -> selfhold.postern.v1.RenameRequest
-	21, // 22: selfhold.postern.v1.Core.Transfer:input_type -> selfhold.postern.v1.TransferRequest
-	4,  // 23: selfhold.postern.v1.Core.EnableSync:input_type -> selfhold.postern.v1.Empty
-	4,  // 24: selfhold.postern.v1.Core.DisableSync:input_type -> selfhold.postern.v1.Empty
-	4,  // 25: selfhold.postern.v1.Core.SyncNow:input_type -> selfhold.postern.v1.Empty
-	4,  // 26: selfhold.postern.v1.Core.RequestAccess:input_type -> selfhold.postern.v1.Empty
-	4,  // 27: selfhold.postern.v1.Core.SafeKeys:input_type -> selfhold.postern.v1.Empty
-	5,  // 28: selfhold.postern.v1.Core.GetState:output_type -> selfhold.postern.v1.State
-	7,  // 29: selfhold.postern.v1.Core.Events:output_type -> selfhold.postern.v1.Event
-	9,  // 30: selfhold.postern.v1.Core.ListHosts:output_type -> selfhold.postern.v1.HostList
-	8,  // 31: selfhold.postern.v1.Core.SaveHost:output_type -> selfhold.postern.v1.Host
-	4,  // 32: selfhold.postern.v1.Core.DeleteHost:output_type -> selfhold.postern.v1.Empty
-	11, // 33: selfhold.postern.v1.Core.ProbeHostKey:output_type -> selfhold.postern.v1.HostKey
-	8,  // 34: selfhold.postern.v1.Core.TrustHostKey:output_type -> selfhold.postern.v1.Host
-	14, // 35: selfhold.postern.v1.Core.Shell:output_type -> selfhold.postern.v1.ShellOut
-	17, // 36: selfhold.postern.v1.Core.ListDir:output_type -> selfhold.postern.v1.DirListing
-	4,  // 37: selfhold.postern.v1.Core.MakeDir:output_type -> selfhold.postern.v1.Empty
-	4,  // 38: selfhold.postern.v1.Core.Remove:output_type -> selfhold.postern.v1.Empty
-	4,  // 39: selfhold.postern.v1.Core.Rename:output_type -> selfhold.postern.v1.Empty
-	22, // 40: selfhold.postern.v1.Core.Transfer:output_type -> selfhold.postern.v1.TransferProgress
-	6,  // 41: selfhold.postern.v1.Core.EnableSync:output_type -> selfhold.postern.v1.SyncState
-	6,  // 42: selfhold.postern.v1.Core.DisableSync:output_type -> selfhold.postern.v1.SyncState
-	6,  // 43: selfhold.postern.v1.Core.SyncNow:output_type -> selfhold.postern.v1.SyncState
-	6,  // 44: selfhold.postern.v1.Core.RequestAccess:output_type -> selfhold.postern.v1.SyncState
-	24, // 45: selfhold.postern.v1.Core.SafeKeys:output_type -> selfhold.postern.v1.SafeKeyList
-	28, // [28:46] is the sub-list for method output_type
-	10, // [10:28] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	2,  // 3: selfhold.postern.v1.Host.protocol:type_name -> selfhold.postern.v1.Host.Protocol
+	3,  // 4: selfhold.postern.v1.Host.auth:type_name -> selfhold.postern.v1.Host.Auth
+	10, // 5: selfhold.postern.v1.Host.gateway:type_name -> selfhold.postern.v1.RdpGateway
+	9,  // 6: selfhold.postern.v1.RdpImport.host:type_name -> selfhold.postern.v1.Host
+	9,  // 7: selfhold.postern.v1.HostList.hosts:type_name -> selfhold.postern.v1.Host
+	4,  // 8: selfhold.postern.v1.HostKey.status:type_name -> selfhold.postern.v1.HostKey.Status
+	33, // 9: selfhold.postern.v1.ShellIn.open:type_name -> selfhold.postern.v1.ShellIn.Open
+	34, // 10: selfhold.postern.v1.ShellIn.resize:type_name -> selfhold.postern.v1.ShellIn.Resize
+	35, // 11: selfhold.postern.v1.DesktopIn.open:type_name -> selfhold.postern.v1.DesktopIn.Open
+	36, // 12: selfhold.postern.v1.DesktopIn.pointer:type_name -> selfhold.postern.v1.DesktopIn.Pointer
+	37, // 13: selfhold.postern.v1.DesktopIn.key:type_name -> selfhold.postern.v1.DesktopIn.Key
+	38, // 14: selfhold.postern.v1.DesktopOut.opened:type_name -> selfhold.postern.v1.DesktopOut.Size
+	38, // 15: selfhold.postern.v1.DesktopOut.resized:type_name -> selfhold.postern.v1.DesktopOut.Size
+	21, // 16: selfhold.postern.v1.DesktopOut.frame:type_name -> selfhold.postern.v1.Frame
+	22, // 17: selfhold.postern.v1.Frame.rects:type_name -> selfhold.postern.v1.Rect
+	23, // 18: selfhold.postern.v1.DirListing.entries:type_name -> selfhold.postern.v1.Entry
+	31, // 19: selfhold.postern.v1.SafeKeyList.keys:type_name -> selfhold.postern.v1.SafeKey
+	5,  // 20: selfhold.postern.v1.Core.GetState:input_type -> selfhold.postern.v1.Empty
+	5,  // 21: selfhold.postern.v1.Core.Events:input_type -> selfhold.postern.v1.Empty
+	5,  // 22: selfhold.postern.v1.Core.ListHosts:input_type -> selfhold.postern.v1.Empty
+	9,  // 23: selfhold.postern.v1.Core.SaveHost:input_type -> selfhold.postern.v1.Host
+	14, // 24: selfhold.postern.v1.Core.DeleteHost:input_type -> selfhold.postern.v1.HostRef
+	11, // 25: selfhold.postern.v1.Core.ImportRdpFile:input_type -> selfhold.postern.v1.RdpFile
+	14, // 26: selfhold.postern.v1.Core.ProbeHostKey:input_type -> selfhold.postern.v1.HostRef
+	16, // 27: selfhold.postern.v1.Core.TrustHostKey:input_type -> selfhold.postern.v1.TrustRequest
+	17, // 28: selfhold.postern.v1.Core.Shell:input_type -> selfhold.postern.v1.ShellIn
+	19, // 29: selfhold.postern.v1.Core.Desktop:input_type -> selfhold.postern.v1.DesktopIn
+	24, // 30: selfhold.postern.v1.Core.ListDir:input_type -> selfhold.postern.v1.DirRequest
+	26, // 31: selfhold.postern.v1.Core.MakeDir:input_type -> selfhold.postern.v1.PathRequest
+	27, // 32: selfhold.postern.v1.Core.Remove:input_type -> selfhold.postern.v1.PathsRequest
+	28, // 33: selfhold.postern.v1.Core.Rename:input_type -> selfhold.postern.v1.RenameRequest
+	29, // 34: selfhold.postern.v1.Core.Transfer:input_type -> selfhold.postern.v1.TransferRequest
+	5,  // 35: selfhold.postern.v1.Core.EnableSync:input_type -> selfhold.postern.v1.Empty
+	5,  // 36: selfhold.postern.v1.Core.DisableSync:input_type -> selfhold.postern.v1.Empty
+	5,  // 37: selfhold.postern.v1.Core.SyncNow:input_type -> selfhold.postern.v1.Empty
+	5,  // 38: selfhold.postern.v1.Core.RequestAccess:input_type -> selfhold.postern.v1.Empty
+	5,  // 39: selfhold.postern.v1.Core.SafeKeys:input_type -> selfhold.postern.v1.Empty
+	6,  // 40: selfhold.postern.v1.Core.GetState:output_type -> selfhold.postern.v1.State
+	8,  // 41: selfhold.postern.v1.Core.Events:output_type -> selfhold.postern.v1.Event
+	13, // 42: selfhold.postern.v1.Core.ListHosts:output_type -> selfhold.postern.v1.HostList
+	9,  // 43: selfhold.postern.v1.Core.SaveHost:output_type -> selfhold.postern.v1.Host
+	5,  // 44: selfhold.postern.v1.Core.DeleteHost:output_type -> selfhold.postern.v1.Empty
+	12, // 45: selfhold.postern.v1.Core.ImportRdpFile:output_type -> selfhold.postern.v1.RdpImport
+	15, // 46: selfhold.postern.v1.Core.ProbeHostKey:output_type -> selfhold.postern.v1.HostKey
+	9,  // 47: selfhold.postern.v1.Core.TrustHostKey:output_type -> selfhold.postern.v1.Host
+	18, // 48: selfhold.postern.v1.Core.Shell:output_type -> selfhold.postern.v1.ShellOut
+	20, // 49: selfhold.postern.v1.Core.Desktop:output_type -> selfhold.postern.v1.DesktopOut
+	25, // 50: selfhold.postern.v1.Core.ListDir:output_type -> selfhold.postern.v1.DirListing
+	5,  // 51: selfhold.postern.v1.Core.MakeDir:output_type -> selfhold.postern.v1.Empty
+	5,  // 52: selfhold.postern.v1.Core.Remove:output_type -> selfhold.postern.v1.Empty
+	5,  // 53: selfhold.postern.v1.Core.Rename:output_type -> selfhold.postern.v1.Empty
+	30, // 54: selfhold.postern.v1.Core.Transfer:output_type -> selfhold.postern.v1.TransferProgress
+	7,  // 55: selfhold.postern.v1.Core.EnableSync:output_type -> selfhold.postern.v1.SyncState
+	7,  // 56: selfhold.postern.v1.Core.DisableSync:output_type -> selfhold.postern.v1.SyncState
+	7,  // 57: selfhold.postern.v1.Core.SyncNow:output_type -> selfhold.postern.v1.SyncState
+	7,  // 58: selfhold.postern.v1.Core.RequestAccess:output_type -> selfhold.postern.v1.SyncState
+	32, // 59: selfhold.postern.v1.Core.SafeKeys:output_type -> selfhold.postern.v1.SafeKeyList
+	40, // [40:60] is the sub-list for method output_type
+	20, // [20:40] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_postern_proto_init() }
@@ -2165,23 +3154,39 @@ func file_postern_proto_init() {
 	if File_postern_proto != nil {
 		return
 	}
-	file_postern_proto_msgTypes[9].OneofWrappers = []any{
+	file_postern_proto_msgTypes[12].OneofWrappers = []any{
 		(*ShellIn_Open_)(nil),
 		(*ShellIn_Data)(nil),
 		(*ShellIn_Resize_)(nil),
 	}
-	file_postern_proto_msgTypes[10].OneofWrappers = []any{
+	file_postern_proto_msgTypes[13].OneofWrappers = []any{
 		(*ShellOut_Opened)(nil),
 		(*ShellOut_Data)(nil),
 		(*ShellOut_Closed)(nil),
+	}
+	file_postern_proto_msgTypes[14].OneofWrappers = []any{
+		(*DesktopIn_Open_)(nil),
+		(*DesktopIn_Pointer_)(nil),
+		(*DesktopIn_Key_)(nil),
+		(*DesktopIn_ReleaseAll)(nil),
+		(*DesktopIn_Clipboard)(nil),
+		(*DesktopIn_ClipboardPng)(nil),
+	}
+	file_postern_proto_msgTypes[15].OneofWrappers = []any{
+		(*DesktopOut_Opened)(nil),
+		(*DesktopOut_Resized)(nil),
+		(*DesktopOut_Frame)(nil),
+		(*DesktopOut_Closed)(nil),
+		(*DesktopOut_Clipboard)(nil),
+		(*DesktopOut_ClipboardPng)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_postern_proto_rawDesc), len(file_postern_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   23,
+			NumEnums:      5,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

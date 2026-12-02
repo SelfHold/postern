@@ -18,16 +18,26 @@ service Core {
   // SaveHost creates (id = "") or replaces a host.
   rpc SaveHost(Host) returns (Host);
   rpc DeleteHost(HostRef) returns (Empty);
-  // ProbeHostKey connects and returns the server's key, compared with the
-  // key the host has on record.
+  // ImportRdpFile reads an .rdp file into a host to edit and save (it is
+  // not saved here).
+  rpc ImportRdpFile(RdpFile) returns (RdpImport);
+  // ProbeHostKey connects and returns the server's key (RDP: its TLS
+  // certificate), compared with the keys the host has on record.
   rpc ProbeHostKey(HostRef) returns (HostKey);
-  // TrustHostKey records the key (authorized_keys format) on the host.
+  // TrustHostKey records the key (authorized_keys format; RDP: "x509
+  // SHA256:...") on the host.
   rpc TrustHostKey(TrustRequest) returns (Host);
 
   // --- terminal -------------------------------------------------------
   // Shell: the first message is `open`; then data and resizes. The core
   // answers `opened`, then data, and `closed` at the end.
   rpc Shell(stream ShellIn) returns (stream ShellOut);
+
+  // --- remote desktop (RDP hosts) -------------------------------------
+  // Desktop: the first message is `open`; then pointer and key input. The
+  // core answers `opened` with the desktop size, then frames, `resized`
+  // when the server changes the size, and `closed` at the end.
+  rpc Desktop(stream DesktopIn) returns (stream DesktopOut);
 
   // --- files (side "" = this device, otherwise a host id) -------------
   rpc ListDir(DirRequest) returns (DirListing);
@@ -98,10 +108,15 @@ message Event {
 
 message Host {
   string id = 1;
+  enum Protocol {
+    SSH = 0;
+    RDP = 1; // auth is PASSWORD; host_keys hold TLS certificates
+  }
+  Protocol protocol = 18;
   string name = 2;
   string group = 3;
   string address = 4;
-  uint32 port = 5;     // 0 = 22
+  uint32 port = 5;     // 0 = the protocol's default (SSH 22, RDP 3389)
   string user = 6;
   enum Auth {
     AUTH_UNSPECIFIED = 0;
@@ -121,6 +136,25 @@ message Host {
   string key_id = 15;      // SAFE_KEY: id of the safe entry
   repeated string tags = 16;
   string jump_id = 17;     // connect through this host ("" = direct)
+  RdpGateway gateway = 19; // RDP: through a Remote Desktop Gateway (unset = direct)
+}
+
+message RdpGateway {
+  string address = 1;     // host or host:port (443)
+  bool bypass_local = 2;  // local addresses directly
+  string user = 3;        // "" = the host's user and password
+  string password = 4;
+}
+
+message RdpFile {
+  string name = 1; // the file name, for the host's name
+  bytes data = 2;
+}
+
+message RdpImport {
+  Host host = 1;
+  // What the file asks for that Postern does not do ("clipboard", ...).
+  repeated string unsupported = 2;
 }
 
 message HostList {
@@ -142,7 +176,8 @@ message HostKey {
   Status status = 1;
   string key = 2;          // authorized_keys format
   string fingerprint = 3;  // SHA256:...
-  string type = 4;
+  string type = 4;         // "ssh-ed25519", ...; RDP: "x509"
+  string subject = 5;      // RDP: the certificate's subject
 }
 
 message TrustRequest {
@@ -176,6 +211,67 @@ message ShellOut {
     bytes data = 2;
     string closed = 3; // "" = the shell exited normally, else the error
   }
+}
+
+message DesktopIn {
+  message Open {
+    string host_id = 1;
+    uint32 width = 2;  // the desktop size to ask for, in pixels
+    uint32 height = 3;
+  }
+  // Pointer: the position on the desktop and the buttons held now; wheel
+  // and hwheel are steps (+ up / right) since the last message.
+  message Pointer {
+    int32 x = 1;
+    int32 y = 2;
+    uint32 buttons = 3; // bit 0 left, 1 right, 2 middle, 3 back, 4 forward
+    int32 wheel = 4;
+    int32 hwheel = 5;
+  }
+  // Key: a physical key by its USB HID usage (page << 16 | id, as
+  // Flutter's PhysicalKeyboardKey.usbHidUsage); the core maps it to a
+  // scancode, so the server's layout decides the character.
+  message Key {
+    uint32 usage = 1;
+    bool down = 2;
+  }
+  oneof msg {
+    Open open = 1;
+    Pointer pointer = 2;
+    Key key = 3;
+    bool release_all = 4; // the view lost focus: lift every key held
+    string clipboard = 5; // the text on this device's clipboard (changed)
+    bytes clipboard_png = 6; // or an image there (PNG)
+  }
+}
+
+message DesktopOut {
+  message Size {
+    uint32 width = 1;
+    uint32 height = 2;
+  }
+  oneof msg {
+    Size opened = 1;
+    Size resized = 2;   // all pixels follow in the next frames
+    Frame frame = 3;
+    string closed = 4;  // "" = the server ended the session, else the error
+    string clipboard = 5; // text copied on the remote desktop
+    bytes clipboard_png = 6; // or an image (PNG)
+  }
+}
+
+// Frame: changed parts of the desktop. Pixels are BGRA, 4 bytes each,
+// rows top to bottom with no padding (stride = width * 4), alpha 255.
+message Frame {
+  repeated Rect rects = 1;
+}
+
+message Rect {
+  uint32 x = 1;
+  uint32 y = 2;
+  uint32 width = 3;
+  uint32 height = 4;
+  bytes pixels = 5;
 }
 
 message Entry {

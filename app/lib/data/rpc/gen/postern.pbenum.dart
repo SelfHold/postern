@@ -75,6 +75,25 @@ class Event_Kind extends $pb.ProtobufEnum {
   const Event_Kind._(super.value, super.name);
 }
 
+class Host_Protocol extends $pb.ProtobufEnum {
+  static const Host_Protocol SSH =
+      Host_Protocol._(0, _omitEnumNames ? '' : 'SSH');
+  static const Host_Protocol RDP =
+      Host_Protocol._(1, _omitEnumNames ? '' : 'RDP');
+
+  static const $core.List<Host_Protocol> values = <Host_Protocol>[
+    SSH,
+    RDP,
+  ];
+
+  static final $core.List<Host_Protocol?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 1);
+  static Host_Protocol? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const Host_Protocol._(super.value, super.name);
+}
+
 class Host_Auth extends $pb.ProtobufEnum {
   static const Host_Auth AUTH_UNSPECIFIED =
       Host_Auth._(0, _omitEnumNames ? '' : 'AUTH_UNSPECIFIED');

@@ -41,7 +41,7 @@ Future<void> main() async {
     await core.refresh();
     final s = sessions.open(core.host(dev.id)!);
     await Future<void>.delayed(const Duration(seconds: 1));
-    s.terminal.textInput('echo hello from Postern\r');
+    if (s is TerminalSession) s.terminal.textInput('echo hello from Postern\r');
     files.showHost(dev.id);
     files.right.load('/usr');
     files.left.load('/etc');

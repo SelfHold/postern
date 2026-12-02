@@ -213,7 +213,15 @@ class HmBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[Icon(icon, size: 10, color: fg), const SizedBox(width: 4)],
-          Text(text.toUpperCase(), style: HmText.badge.copyWith(color: fg)),
+          Flexible(
+            child: Text(
+              text.toUpperCase(),
+              style: HmText.badge.copyWith(color: fg),
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );

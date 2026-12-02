@@ -52,7 +52,7 @@ func start() reply {
 	}
 	dir := embed.DefaultDir()
 	endpoint := filepath.Join(dir, "endpoint.json")
-	c, err := embed.Start(embed.Options{Dir: dir, Listen: embed.DefaultListen(dir), Endpoint: endpoint})
+	c, err := embed.Start(embed.Options{Dir: dir, Listen: embed.DefaultListen(dir), Endpoint: endpoint, Shares: embed.DefaultShares()})
 	if errors.Is(err, embed.ErrRunning) {
 		if addr, token, ok := embed.ReadEndpoint(endpoint); ok {
 			return reply{Address: addr, Token: token, External: true}

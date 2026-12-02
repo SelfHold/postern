@@ -93,3 +93,23 @@ func TestStore(t *testing.T) {
 		t.Fatalf("changes = %d, want 3", changes)
 	}
 }
+
+func TestValidateRDP(t *testing.T) {
+	ok := Host{Name: "w", Protocol: ProtocolRDP, Address: "w", User: "u", Auth: AuthPassword}
+	if err := Validate(ok); err != nil {
+		t.Fatal(err)
+	}
+	if ok.PortOrDefault() != DefaultRDPPort || (Host{}).PortOrDefault() != DefaultSSHPort {
+		t.Fatal("default ports")
+	}
+	for name, h := range map[string]Host{
+		"rdp with a key":   {Name: "w", Protocol: ProtocolRDP, Address: "w", User: "u", Auth: AuthKey, PrivateKey: "k"},
+		"empty gateway":    {Name: "w", Protocol: ProtocolRDP, Address: "w", User: "u", Auth: AuthPassword, Gateway: &Gateway{}},
+		"gateway on ssh":   {Name: "w", Address: "w", User: "u", Auth: AuthPassword, Gateway: &Gateway{Address: "g"}},
+		"unknown protocol": {Name: "w", Protocol: "vnc", Address: "w", User: "u", Auth: AuthPassword},
+	} {
+		if Validate(h) == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}

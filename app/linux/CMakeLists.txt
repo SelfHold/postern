@@ -53,6 +53,8 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 # System-level dependencies.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk+-3.0)
+# The core's RDP client (core/rdpc) is libfreerdp 3.
+pkg_check_modules(FREERDP REQUIRED IMPORTED_TARGET freerdp3 freerdp-client3 winpr3)
 
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
@@ -76,7 +78,7 @@ add_dependencies(${BINARY_NAME} postern_core)
 foreach(sym PosternStart PosternStop PosternFree)
   target_link_options(${BINARY_NAME} PRIVATE "LINKER:-u,${sym}" "LINKER:--export-dynamic-symbol=${sym}")
 endforeach()
-target_link_libraries(${BINARY_NAME} PRIVATE "${POSTERN_CORE}" Threads::Threads)
+target_link_libraries(${BINARY_NAME} PRIVATE "${POSTERN_CORE}" PkgConfig::FREERDP Threads::Threads)
 
 # Only the install-generated bundle's copy of the executable will launch
 # correctly, since the resources must in the right relative locations. To avoid

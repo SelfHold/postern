@@ -409,6 +409,8 @@ class Host extends $pb.GeneratedMessage {
     $core.String? keyId,
     $core.Iterable<$core.String>? tags,
     $core.String? jumpId,
+    Host_Protocol? protocol,
+    RdpGateway? gateway,
   }) {
     final result = Host._();
     if (id != null) result.id = id;
@@ -428,6 +430,8 @@ class Host extends $pb.GeneratedMessage {
     if (keyId != null) result.keyId = keyId;
     if (tags != null) result.tags.addAll(tags);
     if (jumpId != null) result.jumpId = jumpId;
+    if (protocol != null) result.protocol = protocol;
+    if (gateway != null) result.gateway = gateway;
     return result;
   }
 
@@ -463,6 +467,10 @@ class Host extends $pb.GeneratedMessage {
     ..aOS(15, _omitFieldNames ? '' : 'keyId')
     ..pPS(16, _omitFieldNames ? '' : 'tags')
     ..aOS(17, _omitFieldNames ? '' : 'jumpId')
+    ..aE<Host_Protocol>(18, _omitFieldNames ? '' : 'protocol',
+        enumValues: Host_Protocol.values)
+    ..aOM<RdpGateway>(19, _omitFieldNames ? '' : 'gateway',
+        subBuilder: RdpGateway.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -625,6 +633,253 @@ class Host extends $pb.GeneratedMessage {
   $core.bool hasJumpId() => $_has(16);
   @$pb.TagNumber(17)
   void clearJumpId() => $_clearField(17);
+
+  @$pb.TagNumber(18)
+  Host_Protocol get protocol => $_getN(17);
+  @$pb.TagNumber(18)
+  set protocol(Host_Protocol value) => $_setField(18, value);
+  @$pb.TagNumber(18)
+  $core.bool hasProtocol() => $_has(17);
+  @$pb.TagNumber(18)
+  void clearProtocol() => $_clearField(18);
+
+  @$pb.TagNumber(19)
+  RdpGateway get gateway => $_getN(18);
+  @$pb.TagNumber(19)
+  set gateway(RdpGateway value) => $_setField(19, value);
+  @$pb.TagNumber(19)
+  $core.bool hasGateway() => $_has(18);
+  @$pb.TagNumber(19)
+  void clearGateway() => $_clearField(19);
+  @$pb.TagNumber(19)
+  RdpGateway ensureGateway() => $_ensure(18);
+}
+
+class RdpGateway extends $pb.GeneratedMessage {
+  factory RdpGateway({
+    $core.String? address,
+    $core.bool? bypassLocal,
+    $core.String? user,
+    $core.String? password,
+  }) {
+    final result = RdpGateway._();
+    if (address != null) result.address = address;
+    if (bypassLocal != null) result.bypassLocal = bypassLocal;
+    if (user != null) result.user = user;
+    if (password != null) result.password = password;
+    return result;
+  }
+
+  RdpGateway._();
+
+  factory RdpGateway.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RdpGateway()..mergeFromBuffer(data, registry);
+  factory RdpGateway.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RdpGateway()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RdpGateway',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: RdpGateway.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'address')
+    ..aOB(2, _omitFieldNames ? '' : 'bypassLocal')
+    ..aOS(3, _omitFieldNames ? '' : 'user')
+    ..aOS(4, _omitFieldNames ? '' : 'password')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RdpGateway clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RdpGateway copyWith(void Function(RdpGateway) updates) =>
+      super.copyWith((message) => updates(message as RdpGateway)) as RdpGateway;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use RdpGateway() / RdpGateway.new instead')
+  static RdpGateway create() => RdpGateway._();
+  static $pb.GeneratedMessage $_createMessage() => RdpGateway._();
+  @$core.override
+  RdpGateway createEmptyInstance() => RdpGateway._();
+  @$core.pragma('dart2js:noInline')
+  static RdpGateway getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RdpGateway>(RdpGateway.$_createMessage);
+  static RdpGateway? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get address => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set address($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasAddress() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearAddress() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get bypassLocal => $_getBF(1);
+  @$pb.TagNumber(2)
+  set bypassLocal($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasBypassLocal() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearBypassLocal() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get user => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set user($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasUser() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearUser() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get password => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set password($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasPassword() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearPassword() => $_clearField(4);
+}
+
+class RdpFile extends $pb.GeneratedMessage {
+  factory RdpFile({
+    $core.String? name,
+    $core.List<$core.int>? data,
+  }) {
+    final result = RdpFile._();
+    if (name != null) result.name = name;
+    if (data != null) result.data = data;
+    return result;
+  }
+
+  RdpFile._();
+
+  factory RdpFile.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RdpFile()..mergeFromBuffer(data, registry);
+  factory RdpFile.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RdpFile()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RdpFile',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: RdpFile.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'name')
+    ..a<$core.List<$core.int>>(
+        2, _omitFieldNames ? '' : 'data', $pb.PbFieldType.OY)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RdpFile clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RdpFile copyWith(void Function(RdpFile) updates) =>
+      super.copyWith((message) => updates(message as RdpFile)) as RdpFile;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use RdpFile() / RdpFile.new instead')
+  static RdpFile create() => RdpFile._();
+  static $pb.GeneratedMessage $_createMessage() => RdpFile._();
+  @$core.override
+  RdpFile createEmptyInstance() => RdpFile._();
+  @$core.pragma('dart2js:noInline')
+  static RdpFile getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RdpFile>(RdpFile.$_createMessage);
+  static RdpFile? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get name => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set name($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearName() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.List<$core.int> get data => $_getN(1);
+  @$pb.TagNumber(2)
+  set data($core.List<$core.int> value) => $_setBytes(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasData() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearData() => $_clearField(2);
+}
+
+class RdpImport extends $pb.GeneratedMessage {
+  factory RdpImport({
+    Host? host,
+    $core.Iterable<$core.String>? unsupported,
+  }) {
+    final result = RdpImport._();
+    if (host != null) result.host = host;
+    if (unsupported != null) result.unsupported.addAll(unsupported);
+    return result;
+  }
+
+  RdpImport._();
+
+  factory RdpImport.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RdpImport()..mergeFromBuffer(data, registry);
+  factory RdpImport.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RdpImport()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RdpImport',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: RdpImport.$_createMessage)
+    ..aOM<Host>(1, _omitFieldNames ? '' : 'host',
+        subBuilder: Host.$_createMessage)
+    ..pPS(2, _omitFieldNames ? '' : 'unsupported')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RdpImport clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RdpImport copyWith(void Function(RdpImport) updates) =>
+      super.copyWith((message) => updates(message as RdpImport)) as RdpImport;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use RdpImport() / RdpImport.new instead')
+  static RdpImport create() => RdpImport._();
+  static $pb.GeneratedMessage $_createMessage() => RdpImport._();
+  @$core.override
+  RdpImport createEmptyInstance() => RdpImport._();
+  @$core.pragma('dart2js:noInline')
+  static RdpImport getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RdpImport>(RdpImport.$_createMessage);
+  static RdpImport? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  Host get host => $_getN(0);
+  @$pb.TagNumber(1)
+  set host(Host value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasHost() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearHost() => $_clearField(1);
+  @$pb.TagNumber(1)
+  Host ensureHost() => $_ensure(0);
+
+  /// What the file asks for that Postern does not do ("clipboard", ...).
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get unsupported => $_getList(1);
 }
 
 class HostList extends $pb.GeneratedMessage {
@@ -741,12 +996,14 @@ class HostKey extends $pb.GeneratedMessage {
     $core.String? key,
     $core.String? fingerprint,
     $core.String? type,
+    $core.String? subject,
   }) {
     final result = HostKey._();
     if (status != null) result.status = status;
     if (key != null) result.key = key;
     if (fingerprint != null) result.fingerprint = fingerprint;
     if (type != null) result.type = type;
+    if (subject != null) result.subject = subject;
     return result;
   }
 
@@ -769,6 +1026,7 @@ class HostKey extends $pb.GeneratedMessage {
     ..aOS(2, _omitFieldNames ? '' : 'key')
     ..aOS(3, _omitFieldNames ? '' : 'fingerprint')
     ..aOS(4, _omitFieldNames ? '' : 'type')
+    ..aOS(5, _omitFieldNames ? '' : 'subject')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -826,6 +1084,15 @@ class HostKey extends $pb.GeneratedMessage {
   $core.bool hasType() => $_has(3);
   @$pb.TagNumber(4)
   void clearType() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get subject => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set subject($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasSubject() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearSubject() => $_clearField(5);
 }
 
 class TrustRequest extends $pb.GeneratedMessage {
@@ -1266,6 +1533,819 @@ class ShellOut extends $pb.GeneratedMessage {
   $core.bool hasClosed() => $_has(2);
   @$pb.TagNumber(3)
   void clearClosed() => $_clearField(3);
+}
+
+class DesktopIn_Open extends $pb.GeneratedMessage {
+  factory DesktopIn_Open({
+    $core.String? hostId,
+    $core.int? width,
+    $core.int? height,
+  }) {
+    final result = DesktopIn_Open._();
+    if (hostId != null) result.hostId = hostId;
+    if (width != null) result.width = width;
+    if (height != null) result.height = height;
+    return result;
+  }
+
+  DesktopIn_Open._();
+
+  factory DesktopIn_Open.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DesktopIn_Open()..mergeFromBuffer(data, registry);
+  factory DesktopIn_Open.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DesktopIn_Open()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DesktopIn.Open',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: DesktopIn_Open.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'hostId')
+    ..aI(2, _omitFieldNames ? '' : 'width', fieldType: $pb.PbFieldType.OU3)
+    ..aI(3, _omitFieldNames ? '' : 'height', fieldType: $pb.PbFieldType.OU3)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DesktopIn_Open clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DesktopIn_Open copyWith(void Function(DesktopIn_Open) updates) =>
+      super.copyWith((message) => updates(message as DesktopIn_Open))
+          as DesktopIn_Open;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use DesktopIn_Open() / DesktopIn_Open.new instead')
+  static DesktopIn_Open create() => DesktopIn_Open._();
+  static $pb.GeneratedMessage $_createMessage() => DesktopIn_Open._();
+  @$core.override
+  DesktopIn_Open createEmptyInstance() => DesktopIn_Open._();
+  @$core.pragma('dart2js:noInline')
+  static DesktopIn_Open getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<DesktopIn_Open>(
+          DesktopIn_Open.$_createMessage);
+  static DesktopIn_Open? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get hostId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set hostId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasHostId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearHostId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get width => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set width($core.int value) => $_setUnsignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasWidth() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearWidth() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get height => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set height($core.int value) => $_setUnsignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasHeight() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearHeight() => $_clearField(3);
+}
+
+/// Pointer: the position on the desktop and the buttons held now; wheel
+/// and hwheel are steps (+ up / right) since the last message.
+class DesktopIn_Pointer extends $pb.GeneratedMessage {
+  factory DesktopIn_Pointer({
+    $core.int? x,
+    $core.int? y,
+    $core.int? buttons,
+    $core.int? wheel,
+    $core.int? hwheel,
+  }) {
+    final result = DesktopIn_Pointer._();
+    if (x != null) result.x = x;
+    if (y != null) result.y = y;
+    if (buttons != null) result.buttons = buttons;
+    if (wheel != null) result.wheel = wheel;
+    if (hwheel != null) result.hwheel = hwheel;
+    return result;
+  }
+
+  DesktopIn_Pointer._();
+
+  factory DesktopIn_Pointer.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DesktopIn_Pointer()..mergeFromBuffer(data, registry);
+  factory DesktopIn_Pointer.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DesktopIn_Pointer()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DesktopIn.Pointer',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: DesktopIn_Pointer.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'x')
+    ..aI(2, _omitFieldNames ? '' : 'y')
+    ..aI(3, _omitFieldNames ? '' : 'buttons', fieldType: $pb.PbFieldType.OU3)
+    ..aI(4, _omitFieldNames ? '' : 'wheel')
+    ..aI(5, _omitFieldNames ? '' : 'hwheel')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DesktopIn_Pointer clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DesktopIn_Pointer copyWith(void Function(DesktopIn_Pointer) updates) =>
+      super.copyWith((message) => updates(message as DesktopIn_Pointer))
+          as DesktopIn_Pointer;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use DesktopIn_Pointer() / DesktopIn_Pointer.new instead')
+  static DesktopIn_Pointer create() => DesktopIn_Pointer._();
+  static $pb.GeneratedMessage $_createMessage() => DesktopIn_Pointer._();
+  @$core.override
+  DesktopIn_Pointer createEmptyInstance() => DesktopIn_Pointer._();
+  @$core.pragma('dart2js:noInline')
+  static DesktopIn_Pointer getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<DesktopIn_Pointer>(
+          DesktopIn_Pointer.$_createMessage);
+  static DesktopIn_Pointer? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get x => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set x($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasX() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearX() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get y => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set y($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasY() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearY() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get buttons => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set buttons($core.int value) => $_setUnsignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasButtons() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearButtons() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get wheel => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set wheel($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasWheel() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearWheel() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get hwheel => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set hwheel($core.int value) => $_setSignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasHwheel() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearHwheel() => $_clearField(5);
+}
+
+/// Key: a physical key by its USB HID usage (page << 16 | id, as
+/// Flutter's PhysicalKeyboardKey.usbHidUsage); the core maps it to a
+/// scancode, so the server's layout decides the character.
+class DesktopIn_Key extends $pb.GeneratedMessage {
+  factory DesktopIn_Key({
+    $core.int? usage,
+    $core.bool? down,
+  }) {
+    final result = DesktopIn_Key._();
+    if (usage != null) result.usage = usage;
+    if (down != null) result.down = down;
+    return result;
+  }
+
+  DesktopIn_Key._();
+
+  factory DesktopIn_Key.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DesktopIn_Key()..mergeFromBuffer(data, registry);
+  factory DesktopIn_Key.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DesktopIn_Key()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DesktopIn.Key',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: DesktopIn_Key.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'usage', fieldType: $pb.PbFieldType.OU3)
+    ..aOB(2, _omitFieldNames ? '' : 'down')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DesktopIn_Key clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DesktopIn_Key copyWith(void Function(DesktopIn_Key) updates) =>
+      super.copyWith((message) => updates(message as DesktopIn_Key))
+          as DesktopIn_Key;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use DesktopIn_Key() / DesktopIn_Key.new instead')
+  static DesktopIn_Key create() => DesktopIn_Key._();
+  static $pb.GeneratedMessage $_createMessage() => DesktopIn_Key._();
+  @$core.override
+  DesktopIn_Key createEmptyInstance() => DesktopIn_Key._();
+  @$core.pragma('dart2js:noInline')
+  static DesktopIn_Key getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<DesktopIn_Key>(
+          DesktopIn_Key.$_createMessage);
+  static DesktopIn_Key? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get usage => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set usage($core.int value) => $_setUnsignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasUsage() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearUsage() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get down => $_getBF(1);
+  @$pb.TagNumber(2)
+  set down($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasDown() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearDown() => $_clearField(2);
+}
+
+enum DesktopIn_Msg {
+  open,
+  pointer,
+  key,
+  releaseAll,
+  clipboard,
+  clipboardPng,
+  notSet
+}
+
+class DesktopIn extends $pb.GeneratedMessage {
+  factory DesktopIn({
+    DesktopIn_Open? open,
+    DesktopIn_Pointer? pointer,
+    DesktopIn_Key? key,
+    $core.bool? releaseAll,
+    $core.String? clipboard,
+    $core.List<$core.int>? clipboardPng,
+  }) {
+    final result = DesktopIn._();
+    if (open != null) result.open = open;
+    if (pointer != null) result.pointer = pointer;
+    if (key != null) result.key = key;
+    if (releaseAll != null) result.releaseAll = releaseAll;
+    if (clipboard != null) result.clipboard = clipboard;
+    if (clipboardPng != null) result.clipboardPng = clipboardPng;
+    return result;
+  }
+
+  DesktopIn._();
+
+  factory DesktopIn.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DesktopIn()..mergeFromBuffer(data, registry);
+  factory DesktopIn.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DesktopIn()..mergeFromJson(json, registry);
+
+  static const $core.Map<$core.int, DesktopIn_Msg> _DesktopIn_MsgByTag = {
+    1: DesktopIn_Msg.open,
+    2: DesktopIn_Msg.pointer,
+    3: DesktopIn_Msg.key,
+    4: DesktopIn_Msg.releaseAll,
+    5: DesktopIn_Msg.clipboard,
+    6: DesktopIn_Msg.clipboardPng,
+    0: DesktopIn_Msg.notSet
+  };
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DesktopIn',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: DesktopIn.$_createMessage)
+    ..oo(0, [1, 2, 3, 4, 5, 6])
+    ..aOM<DesktopIn_Open>(1, _omitFieldNames ? '' : 'open',
+        subBuilder: DesktopIn_Open.$_createMessage)
+    ..aOM<DesktopIn_Pointer>(2, _omitFieldNames ? '' : 'pointer',
+        subBuilder: DesktopIn_Pointer.$_createMessage)
+    ..aOM<DesktopIn_Key>(3, _omitFieldNames ? '' : 'key',
+        subBuilder: DesktopIn_Key.$_createMessage)
+    ..aOB(4, _omitFieldNames ? '' : 'releaseAll')
+    ..aOS(5, _omitFieldNames ? '' : 'clipboard')
+    ..a<$core.List<$core.int>>(
+        6, _omitFieldNames ? '' : 'clipboardPng', $pb.PbFieldType.OY)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DesktopIn clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DesktopIn copyWith(void Function(DesktopIn) updates) =>
+      super.copyWith((message) => updates(message as DesktopIn)) as DesktopIn;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use DesktopIn() / DesktopIn.new instead')
+  static DesktopIn create() => DesktopIn._();
+  static $pb.GeneratedMessage $_createMessage() => DesktopIn._();
+  @$core.override
+  DesktopIn createEmptyInstance() => DesktopIn._();
+  @$core.pragma('dart2js:noInline')
+  static DesktopIn getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DesktopIn>(DesktopIn.$_createMessage);
+  static DesktopIn? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  @$pb.TagNumber(2)
+  @$pb.TagNumber(3)
+  @$pb.TagNumber(4)
+  @$pb.TagNumber(5)
+  @$pb.TagNumber(6)
+  DesktopIn_Msg whichMsg() => _DesktopIn_MsgByTag[$_whichOneof(0)]!;
+  @$pb.TagNumber(1)
+  @$pb.TagNumber(2)
+  @$pb.TagNumber(3)
+  @$pb.TagNumber(4)
+  @$pb.TagNumber(5)
+  @$pb.TagNumber(6)
+  void clearMsg() => $_clearField($_whichOneof(0));
+
+  @$pb.TagNumber(1)
+  DesktopIn_Open get open => $_getN(0);
+  @$pb.TagNumber(1)
+  set open(DesktopIn_Open value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasOpen() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearOpen() => $_clearField(1);
+  @$pb.TagNumber(1)
+  DesktopIn_Open ensureOpen() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  DesktopIn_Pointer get pointer => $_getN(1);
+  @$pb.TagNumber(2)
+  set pointer(DesktopIn_Pointer value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPointer() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPointer() => $_clearField(2);
+  @$pb.TagNumber(2)
+  DesktopIn_Pointer ensurePointer() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  DesktopIn_Key get key => $_getN(2);
+  @$pb.TagNumber(3)
+  set key(DesktopIn_Key value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasKey() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearKey() => $_clearField(3);
+  @$pb.TagNumber(3)
+  DesktopIn_Key ensureKey() => $_ensure(2);
+
+  @$pb.TagNumber(4)
+  $core.bool get releaseAll => $_getBF(3);
+  @$pb.TagNumber(4)
+  set releaseAll($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasReleaseAll() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearReleaseAll() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get clipboard => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set clipboard($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasClipboard() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearClipboard() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.List<$core.int> get clipboardPng => $_getN(5);
+  @$pb.TagNumber(6)
+  set clipboardPng($core.List<$core.int> value) => $_setBytes(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasClipboardPng() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearClipboardPng() => $_clearField(6);
+}
+
+class DesktopOut_Size extends $pb.GeneratedMessage {
+  factory DesktopOut_Size({
+    $core.int? width,
+    $core.int? height,
+  }) {
+    final result = DesktopOut_Size._();
+    if (width != null) result.width = width;
+    if (height != null) result.height = height;
+    return result;
+  }
+
+  DesktopOut_Size._();
+
+  factory DesktopOut_Size.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DesktopOut_Size()..mergeFromBuffer(data, registry);
+  factory DesktopOut_Size.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DesktopOut_Size()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DesktopOut.Size',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: DesktopOut_Size.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'width', fieldType: $pb.PbFieldType.OU3)
+    ..aI(2, _omitFieldNames ? '' : 'height', fieldType: $pb.PbFieldType.OU3)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DesktopOut_Size clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DesktopOut_Size copyWith(void Function(DesktopOut_Size) updates) =>
+      super.copyWith((message) => updates(message as DesktopOut_Size))
+          as DesktopOut_Size;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use DesktopOut_Size() / DesktopOut_Size.new instead')
+  static DesktopOut_Size create() => DesktopOut_Size._();
+  static $pb.GeneratedMessage $_createMessage() => DesktopOut_Size._();
+  @$core.override
+  DesktopOut_Size createEmptyInstance() => DesktopOut_Size._();
+  @$core.pragma('dart2js:noInline')
+  static DesktopOut_Size getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<DesktopOut_Size>(
+          DesktopOut_Size.$_createMessage);
+  static DesktopOut_Size? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get width => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set width($core.int value) => $_setUnsignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWidth() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWidth() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get height => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set height($core.int value) => $_setUnsignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasHeight() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearHeight() => $_clearField(2);
+}
+
+enum DesktopOut_Msg {
+  opened,
+  resized,
+  frame,
+  closed,
+  clipboard,
+  clipboardPng,
+  notSet
+}
+
+class DesktopOut extends $pb.GeneratedMessage {
+  factory DesktopOut({
+    DesktopOut_Size? opened,
+    DesktopOut_Size? resized,
+    Frame? frame,
+    $core.String? closed,
+    $core.String? clipboard,
+    $core.List<$core.int>? clipboardPng,
+  }) {
+    final result = DesktopOut._();
+    if (opened != null) result.opened = opened;
+    if (resized != null) result.resized = resized;
+    if (frame != null) result.frame = frame;
+    if (closed != null) result.closed = closed;
+    if (clipboard != null) result.clipboard = clipboard;
+    if (clipboardPng != null) result.clipboardPng = clipboardPng;
+    return result;
+  }
+
+  DesktopOut._();
+
+  factory DesktopOut.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DesktopOut()..mergeFromBuffer(data, registry);
+  factory DesktopOut.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DesktopOut()..mergeFromJson(json, registry);
+
+  static const $core.Map<$core.int, DesktopOut_Msg> _DesktopOut_MsgByTag = {
+    1: DesktopOut_Msg.opened,
+    2: DesktopOut_Msg.resized,
+    3: DesktopOut_Msg.frame,
+    4: DesktopOut_Msg.closed,
+    5: DesktopOut_Msg.clipboard,
+    6: DesktopOut_Msg.clipboardPng,
+    0: DesktopOut_Msg.notSet
+  };
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DesktopOut',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: DesktopOut.$_createMessage)
+    ..oo(0, [1, 2, 3, 4, 5, 6])
+    ..aOM<DesktopOut_Size>(1, _omitFieldNames ? '' : 'opened',
+        subBuilder: DesktopOut_Size.$_createMessage)
+    ..aOM<DesktopOut_Size>(2, _omitFieldNames ? '' : 'resized',
+        subBuilder: DesktopOut_Size.$_createMessage)
+    ..aOM<Frame>(3, _omitFieldNames ? '' : 'frame',
+        subBuilder: Frame.$_createMessage)
+    ..aOS(4, _omitFieldNames ? '' : 'closed')
+    ..aOS(5, _omitFieldNames ? '' : 'clipboard')
+    ..a<$core.List<$core.int>>(
+        6, _omitFieldNames ? '' : 'clipboardPng', $pb.PbFieldType.OY)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DesktopOut clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DesktopOut copyWith(void Function(DesktopOut) updates) =>
+      super.copyWith((message) => updates(message as DesktopOut)) as DesktopOut;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use DesktopOut() / DesktopOut.new instead')
+  static DesktopOut create() => DesktopOut._();
+  static $pb.GeneratedMessage $_createMessage() => DesktopOut._();
+  @$core.override
+  DesktopOut createEmptyInstance() => DesktopOut._();
+  @$core.pragma('dart2js:noInline')
+  static DesktopOut getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DesktopOut>(DesktopOut.$_createMessage);
+  static DesktopOut? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  @$pb.TagNumber(2)
+  @$pb.TagNumber(3)
+  @$pb.TagNumber(4)
+  @$pb.TagNumber(5)
+  @$pb.TagNumber(6)
+  DesktopOut_Msg whichMsg() => _DesktopOut_MsgByTag[$_whichOneof(0)]!;
+  @$pb.TagNumber(1)
+  @$pb.TagNumber(2)
+  @$pb.TagNumber(3)
+  @$pb.TagNumber(4)
+  @$pb.TagNumber(5)
+  @$pb.TagNumber(6)
+  void clearMsg() => $_clearField($_whichOneof(0));
+
+  @$pb.TagNumber(1)
+  DesktopOut_Size get opened => $_getN(0);
+  @$pb.TagNumber(1)
+  set opened(DesktopOut_Size value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasOpened() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearOpened() => $_clearField(1);
+  @$pb.TagNumber(1)
+  DesktopOut_Size ensureOpened() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  DesktopOut_Size get resized => $_getN(1);
+  @$pb.TagNumber(2)
+  set resized(DesktopOut_Size value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasResized() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearResized() => $_clearField(2);
+  @$pb.TagNumber(2)
+  DesktopOut_Size ensureResized() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  Frame get frame => $_getN(2);
+  @$pb.TagNumber(3)
+  set frame(Frame value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasFrame() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearFrame() => $_clearField(3);
+  @$pb.TagNumber(3)
+  Frame ensureFrame() => $_ensure(2);
+
+  @$pb.TagNumber(4)
+  $core.String get closed => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set closed($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasClosed() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearClosed() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get clipboard => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set clipboard($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasClipboard() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearClipboard() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.List<$core.int> get clipboardPng => $_getN(5);
+  @$pb.TagNumber(6)
+  set clipboardPng($core.List<$core.int> value) => $_setBytes(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasClipboardPng() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearClipboardPng() => $_clearField(6);
+}
+
+/// Frame: changed parts of the desktop. Pixels are BGRA, 4 bytes each,
+/// rows top to bottom with no padding (stride = width * 4), alpha 255.
+class Frame extends $pb.GeneratedMessage {
+  factory Frame({
+    $core.Iterable<Rect>? rects,
+  }) {
+    final result = Frame._();
+    if (rects != null) result.rects.addAll(rects);
+    return result;
+  }
+
+  Frame._();
+
+  factory Frame.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Frame()..mergeFromBuffer(data, registry);
+  factory Frame.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Frame()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Frame',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: Frame.$_createMessage)
+    ..pPM<Rect>(1, _omitFieldNames ? '' : 'rects',
+        subBuilder: Rect.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Frame clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Frame copyWith(void Function(Frame) updates) =>
+      super.copyWith((message) => updates(message as Frame)) as Frame;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use Frame() / Frame.new instead')
+  static Frame create() => Frame._();
+  static $pb.GeneratedMessage $_createMessage() => Frame._();
+  @$core.override
+  Frame createEmptyInstance() => Frame._();
+  @$core.pragma('dart2js:noInline')
+  static Frame getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Frame>(Frame.$_createMessage);
+  static Frame? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<Rect> get rects => $_getList(0);
+}
+
+class Rect extends $pb.GeneratedMessage {
+  factory Rect({
+    $core.int? x,
+    $core.int? y,
+    $core.int? width,
+    $core.int? height,
+    $core.List<$core.int>? pixels,
+  }) {
+    final result = Rect._();
+    if (x != null) result.x = x;
+    if (y != null) result.y = y;
+    if (width != null) result.width = width;
+    if (height != null) result.height = height;
+    if (pixels != null) result.pixels = pixels;
+    return result;
+  }
+
+  Rect._();
+
+  factory Rect.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Rect()..mergeFromBuffer(data, registry);
+  factory Rect.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Rect()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Rect',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: Rect.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'x', fieldType: $pb.PbFieldType.OU3)
+    ..aI(2, _omitFieldNames ? '' : 'y', fieldType: $pb.PbFieldType.OU3)
+    ..aI(3, _omitFieldNames ? '' : 'width', fieldType: $pb.PbFieldType.OU3)
+    ..aI(4, _omitFieldNames ? '' : 'height', fieldType: $pb.PbFieldType.OU3)
+    ..a<$core.List<$core.int>>(
+        5, _omitFieldNames ? '' : 'pixels', $pb.PbFieldType.OY)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Rect clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Rect copyWith(void Function(Rect) updates) =>
+      super.copyWith((message) => updates(message as Rect)) as Rect;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use Rect() / Rect.new instead')
+  static Rect create() => Rect._();
+  static $pb.GeneratedMessage $_createMessage() => Rect._();
+  @$core.override
+  Rect createEmptyInstance() => Rect._();
+  @$core.pragma('dart2js:noInline')
+  static Rect getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Rect>(Rect.$_createMessage);
+  static Rect? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get x => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set x($core.int value) => $_setUnsignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasX() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearX() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get y => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set y($core.int value) => $_setUnsignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasY() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearY() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get width => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set width($core.int value) => $_setUnsignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasWidth() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearWidth() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get height => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set height($core.int value) => $_setUnsignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasHeight() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearHeight() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.List<$core.int> get pixels => $_getN(4);
+  @$pb.TagNumber(5)
+  set pixels($core.List<$core.int> value) => $_setBytes(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasPixels() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearPixels() => $_clearField(5);
 }
 
 class Entry extends $pb.GeneratedMessage {

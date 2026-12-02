@@ -41,6 +41,8 @@ type Options struct {
 	// Home is the first folder of the file manager on this device (""
 	// = the user's home).
 	Home string
+	// Shares holds the RDP hosts' exchange folders ("" = Dir/rdp-files).
+	Shares string
 	// Shard reaches Shard (CONNECTOR.md); nil: its desktop daemon.
 	Shard shard.Dialer
 }
@@ -108,6 +110,10 @@ func Start(o Options) (*Core, error) {
 			return fail(err)
 		}
 	}
+	if o.Shares == "" {
+		o.Shares = filepath.Join(o.Dir, "rdp-files")
+	}
+	c.Service.SetShares(o.Shares)
 	c.srv = grpc.NewServer(rpc.TokenAuth(c.Token)...)
 	pb.RegisterCoreServer(c.srv, c.Service)
 	var ctx context.Context
@@ -145,6 +151,21 @@ func DefaultDir() string {
 		cfg = "."
 	}
 	return filepath.Join(cfg, "selfhold", "postern")
+}
+
+// DefaultShares is where the desktop keeps the RDP hosts' exchange
+// folders: the user's data dir/selfhold/postern/rdp-files
+// (~/.local/share/selfhold/postern/rdp-files).
+func DefaultShares() string {
+	d := os.Getenv("XDG_DATA_HOME")
+	if d == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return ""
+		}
+		d = filepath.Join(home, ".local", "share")
+	}
+	return filepath.Join(d, "selfhold", "postern", "rdp-files")
 }
 
 // DefaultListen is the desktop socket: $XDG_RUNTIME_DIR/selfhold-postern.sock.

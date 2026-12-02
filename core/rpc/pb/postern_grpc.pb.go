@@ -28,9 +28,11 @@ const (
 	Core_ListHosts_FullMethodName     = "/selfhold.postern.v1.Core/ListHosts"
 	Core_SaveHost_FullMethodName      = "/selfhold.postern.v1.Core/SaveHost"
 	Core_DeleteHost_FullMethodName    = "/selfhold.postern.v1.Core/DeleteHost"
+	Core_ImportRdpFile_FullMethodName = "/selfhold.postern.v1.Core/ImportRdpFile"
 	Core_ProbeHostKey_FullMethodName  = "/selfhold.postern.v1.Core/ProbeHostKey"
 	Core_TrustHostKey_FullMethodName  = "/selfhold.postern.v1.Core/TrustHostKey"
 	Core_Shell_FullMethodName         = "/selfhold.postern.v1.Core/Shell"
+	Core_Desktop_FullMethodName       = "/selfhold.postern.v1.Core/Desktop"
 	Core_ListDir_FullMethodName       = "/selfhold.postern.v1.Core/ListDir"
 	Core_MakeDir_FullMethodName       = "/selfhold.postern.v1.Core/MakeDir"
 	Core_Remove_FullMethodName        = "/selfhold.postern.v1.Core/Remove"
@@ -56,15 +58,24 @@ type CoreClient interface {
 	// SaveHost creates (id = "") or replaces a host.
 	SaveHost(ctx context.Context, in *Host, opts ...grpc.CallOption) (*Host, error)
 	DeleteHost(ctx context.Context, in *HostRef, opts ...grpc.CallOption) (*Empty, error)
-	// ProbeHostKey connects and returns the server's key, compared with the
-	// key the host has on record.
+	// ImportRdpFile reads an .rdp file into a host to edit and save (it is
+	// not saved here).
+	ImportRdpFile(ctx context.Context, in *RdpFile, opts ...grpc.CallOption) (*RdpImport, error)
+	// ProbeHostKey connects and returns the server's key (RDP: its TLS
+	// certificate), compared with the keys the host has on record.
 	ProbeHostKey(ctx context.Context, in *HostRef, opts ...grpc.CallOption) (*HostKey, error)
-	// TrustHostKey records the key (authorized_keys format) on the host.
+	// TrustHostKey records the key (authorized_keys format; RDP: "x509
+	// SHA256:...") on the host.
 	TrustHostKey(ctx context.Context, in *TrustRequest, opts ...grpc.CallOption) (*Host, error)
 	// --- terminal -------------------------------------------------------
 	// Shell: the first message is `open`; then data and resizes. The core
 	// answers `opened`, then data, and `closed` at the end.
 	Shell(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[ShellIn, ShellOut], error)
+	// --- remote desktop (RDP hosts) -------------------------------------
+	// Desktop: the first message is `open`; then pointer and key input. The
+	// core answers `opened` with the desktop size, then frames, `resized`
+	// when the server changes the size, and `closed` at the end.
+	Desktop(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[DesktopIn, DesktopOut], error)
 	// --- files (side "" = this device, otherwise a host id) -------------
 	ListDir(ctx context.Context, in *DirRequest, opts ...grpc.CallOption) (*DirListing, error)
 	MakeDir(ctx context.Context, in *PathRequest, opts ...grpc.CallOption) (*Empty, error)
@@ -155,6 +166,16 @@ func (c *coreClient) DeleteHost(ctx context.Context, in *HostRef, opts ...grpc.C
 	return out, nil
 }
 
+func (c *coreClient) ImportRdpFile(ctx context.Context, in *RdpFile, opts ...grpc.CallOption) (*RdpImport, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RdpImport)
+	err := c.cc.Invoke(ctx, Core_ImportRdpFile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *coreClient) ProbeHostKey(ctx context.Context, in *HostRef, opts ...grpc.CallOption) (*HostKey, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(HostKey)
@@ -187,6 +208,19 @@ func (c *coreClient) Shell(ctx context.Context, opts ...grpc.CallOption) (grpc.B
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Core_ShellClient = grpc.BidiStreamingClient[ShellIn, ShellOut]
+
+func (c *coreClient) Desktop(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[DesktopIn, DesktopOut], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Core_ServiceDesc.Streams[2], Core_Desktop_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[DesktopIn, DesktopOut]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Core_DesktopClient = grpc.BidiStreamingClient[DesktopIn, DesktopOut]
 
 func (c *coreClient) ListDir(ctx context.Context, in *DirRequest, opts ...grpc.CallOption) (*DirListing, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -230,7 +264,7 @@ func (c *coreClient) Rename(ctx context.Context, in *RenameRequest, opts ...grpc
 
 func (c *coreClient) Transfer(ctx context.Context, in *TransferRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[TransferProgress], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &Core_ServiceDesc.Streams[2], Core_Transfer_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &Core_ServiceDesc.Streams[3], Core_Transfer_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -310,15 +344,24 @@ type CoreServer interface {
 	// SaveHost creates (id = "") or replaces a host.
 	SaveHost(context.Context, *Host) (*Host, error)
 	DeleteHost(context.Context, *HostRef) (*Empty, error)
-	// ProbeHostKey connects and returns the server's key, compared with the
-	// key the host has on record.
+	// ImportRdpFile reads an .rdp file into a host to edit and save (it is
+	// not saved here).
+	ImportRdpFile(context.Context, *RdpFile) (*RdpImport, error)
+	// ProbeHostKey connects and returns the server's key (RDP: its TLS
+	// certificate), compared with the keys the host has on record.
 	ProbeHostKey(context.Context, *HostRef) (*HostKey, error)
-	// TrustHostKey records the key (authorized_keys format) on the host.
+	// TrustHostKey records the key (authorized_keys format; RDP: "x509
+	// SHA256:...") on the host.
 	TrustHostKey(context.Context, *TrustRequest) (*Host, error)
 	// --- terminal -------------------------------------------------------
 	// Shell: the first message is `open`; then data and resizes. The core
 	// answers `opened`, then data, and `closed` at the end.
 	Shell(grpc.BidiStreamingServer[ShellIn, ShellOut]) error
+	// --- remote desktop (RDP hosts) -------------------------------------
+	// Desktop: the first message is `open`; then pointer and key input. The
+	// core answers `opened` with the desktop size, then frames, `resized`
+	// when the server changes the size, and `closed` at the end.
+	Desktop(grpc.BidiStreamingServer[DesktopIn, DesktopOut]) error
 	// --- files (side "" = this device, otherwise a host id) -------------
 	ListDir(context.Context, *DirRequest) (*DirListing, error)
 	MakeDir(context.Context, *PathRequest) (*Empty, error)
@@ -365,6 +408,9 @@ func (UnimplementedCoreServer) SaveHost(context.Context, *Host) (*Host, error) {
 func (UnimplementedCoreServer) DeleteHost(context.Context, *HostRef) (*Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteHost not implemented")
 }
+func (UnimplementedCoreServer) ImportRdpFile(context.Context, *RdpFile) (*RdpImport, error) {
+	return nil, status.Error(codes.Unimplemented, "method ImportRdpFile not implemented")
+}
 func (UnimplementedCoreServer) ProbeHostKey(context.Context, *HostRef) (*HostKey, error) {
 	return nil, status.Error(codes.Unimplemented, "method ProbeHostKey not implemented")
 }
@@ -373,6 +419,9 @@ func (UnimplementedCoreServer) TrustHostKey(context.Context, *TrustRequest) (*Ho
 }
 func (UnimplementedCoreServer) Shell(grpc.BidiStreamingServer[ShellIn, ShellOut]) error {
 	return status.Error(codes.Unimplemented, "method Shell not implemented")
+}
+func (UnimplementedCoreServer) Desktop(grpc.BidiStreamingServer[DesktopIn, DesktopOut]) error {
+	return status.Error(codes.Unimplemented, "method Desktop not implemented")
 }
 func (UnimplementedCoreServer) ListDir(context.Context, *DirRequest) (*DirListing, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListDir not implemented")
@@ -508,6 +557,24 @@ func _Core_DeleteHost_Handler(srv interface{}, ctx context.Context, dec func(int
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Core_ImportRdpFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RdpFile)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreServer).ImportRdpFile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Core_ImportRdpFile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreServer).ImportRdpFile(ctx, req.(*RdpFile))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Core_ProbeHostKey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(HostRef)
 	if err := dec(in); err != nil {
@@ -550,6 +617,13 @@ func _Core_Shell_Handler(srv interface{}, stream grpc.ServerStream) error {
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Core_ShellServer = grpc.BidiStreamingServer[ShellIn, ShellOut]
+
+func _Core_Desktop_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(CoreServer).Desktop(&grpc.GenericServerStream[DesktopIn, DesktopOut]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Core_DesktopServer = grpc.BidiStreamingServer[DesktopIn, DesktopOut]
 
 func _Core_ListDir_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DirRequest)
@@ -748,6 +822,10 @@ var Core_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Core_DeleteHost_Handler,
 		},
 		{
+			MethodName: "ImportRdpFile",
+			Handler:    _Core_ImportRdpFile_Handler,
+		},
+		{
 			MethodName: "ProbeHostKey",
 			Handler:    _Core_ProbeHostKey_Handler,
 		},
@@ -801,6 +879,12 @@ var Core_ServiceDesc = grpc.ServiceDesc{
 		{
 			StreamName:    "Shell",
 			Handler:       _Core_Shell_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+		{
+			StreamName:    "Desktop",
+			Handler:       _Core_Desktop_Handler,
 			ServerStreams: true,
 			ClientStreams: true,
 		},

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/SelfHold/postern/core/fsys"
 	"github.com/SelfHold/postern/core/hosts"
+	"github.com/SelfHold/postern/core/rdpc"
 	"github.com/SelfHold/postern/core/rpc/pb"
 	"github.com/SelfHold/postern/core/shard"
 	"github.com/SelfHold/postern/core/sshc"
@@ -26,7 +28,7 @@ import (
 
 // Set at build time (-ldflags -X).
 var (
-	Version = "0.1.0"
+	Version = "0.3.0"
 	Build   = "dev"
 )
 
@@ -44,6 +46,26 @@ type Service struct {
 
 	poolMu sync.Mutex
 	pool   map[string]*remote
+
+	// certs: the certificate an RDP session of a host last refused, for
+	// ProbeHostKey (a server behind a gateway cannot be probed directly).
+	certMu sync.Mutex
+	certs  map[string]*rdpc.CertError
+
+	// shares holds a folder per RDP host (by id), shared into its sessions
+	// as the drive "Postern" and shown in the file manager as that host.
+	shares string
+}
+
+// SetShares sets the folder of the RDP hosts' exchange folders.
+func (s *Service) SetShares(dir string) { s.shares = dir }
+
+// shareOf is the exchange folder of an RDP host ("" = none).
+func (s *Service) shareOf(id string) string {
+	if s.shares == "" || id == "" || strings.ContainsAny(id, `/\`) || id == "." || id == ".." {
+		return ""
+	}
+	return filepath.Join(s.shares, id)
 }
 
 type remote struct {
@@ -61,6 +83,7 @@ func New(store *hosts.Store, syncer *shard.Syncer, local fsys.FS, platform strin
 		platform: platform,
 		subs:     map[chan *pb.Event]struct{}{},
 		pool:     map[string]*remote{},
+		certs:    map[string]*rdpc.CertError{},
 	}
 	store.OnChange(func() { s.publish(&pb.Event{Kind: pb.Event_HOSTS}) })
 	syncer.OnStatus(func(shard.Status) { s.publish(&pb.Event{Kind: pb.Event_SYNC}) })
@@ -71,6 +94,12 @@ func New(store *hosts.Store, syncer *shard.Syncer, local fsys.FS, platform strin
 			s.pool[to] = r
 		}
 		s.poolMu.Unlock()
+		// The exchange folder follows the host's new id.
+		if a, b := s.shareOf(from), s.shareOf(to); a != "" && b != "" {
+			if _, err := os.Stat(b); errors.Is(err, os.ErrNotExist) {
+				_ = os.Rename(a, b)
+			}
+		}
 		s.publish(&pb.Event{Kind: pb.Event_HOSTS, Message: "rekey " + from + " " + to})
 	})
 	go s.janitor()
@@ -89,7 +118,7 @@ func TokenAuth(token string) []grpc.ServerOption {
 		return status.Error(codes.Unauthenticated, "bad token")
 	}
 	return []grpc.ServerOption{
-		grpc.MaxRecvMsgSize(8 << 20),
+		grpc.MaxRecvMsgSize(80 << 20), // a clipboard image (PNG) from the app
 		grpc.UnaryInterceptor(func(ctx context.Context, req any, _ *grpc.UnaryServerInfo, h grpc.UnaryHandler) (any, error) {
 			if err := check(ctx); err != nil {
 				return nil, err
@@ -173,12 +202,19 @@ func syncState(st shard.Status) *pb.SyncState {
 // --- hosts ---------------------------------------------------------------
 
 func toPB(h hosts.Host) *pb.Host {
-	return &pb.Host{
+	out := &pb.Host{
 		Id: h.ID, Name: h.Name, Group: h.Group, Address: h.Address, Port: uint32(h.Port), User: h.User,
 		Auth: authPB(h.Auth), Password: h.Password, PrivateKey: h.PrivateKey, Passphrase: h.Passphrase,
 		HostKeys: h.HostKeys, UpdatedMs: h.UpdatedMs, Notes: h.Notes, StartDir: h.StartDir, KeyId: h.KeyID,
 		Tags: h.Tags, JumpId: h.JumpID,
 	}
+	if h.IsRDP() {
+		out.Protocol = pb.Host_RDP
+	}
+	if g := h.Gateway; g != nil {
+		out.Gateway = &pb.RdpGateway{Address: g.Address, BypassLocal: g.BypassLocal, User: g.User, Password: g.Password}
+	}
+	return out
 }
 
 func authPB(a string) pb.Host_Auth {
@@ -222,6 +258,20 @@ func (s *Service) SaveHost(_ context.Context, in *pb.Host) (*pb.Host, error) {
 		Auth: authName(in.Auth), Notes: in.Notes, StartDir: strings.TrimSpace(in.StartDir),
 		Tags: in.Tags, JumpID: in.JumpId,
 	}
+	switch in.Protocol {
+	case pb.Host_SSH:
+	case pb.Host_RDP:
+		h.Protocol, h.Auth, h.StartDir, h.JumpID = hosts.ProtocolRDP, hosts.AuthPassword, "", ""
+		if g := in.Gateway; g != nil && strings.TrimSpace(g.Address) != "" {
+			h.Gateway = &hosts.Gateway{Address: strings.TrimSpace(g.Address), BypassLocal: g.BypassLocal,
+				User: strings.TrimSpace(g.User), Password: g.Password}
+			if h.Gateway.User == "" {
+				h.Gateway.Password = ""
+			}
+		}
+	default:
+		return nil, status.Error(codes.InvalidArgument, "unknown protocol")
+	}
 	// Keep only the secret of the chosen method.
 	switch h.Auth {
 	case hosts.AuthPassword:
@@ -234,7 +284,7 @@ func (s *Service) SaveHost(_ context.Context, in *pb.Host) (*pb.Host, error) {
 	if old, err := s.store.Get(in.Id); err == nil {
 		// Fields the form does not edit.
 		h.HostKeys, h.Extra, h.CreatedMs = old.HostKeys, old.Extra, old.CreatedMs
-		if old.Address != h.Address || old.Port != h.Port {
+		if old.Address != h.Address || old.Port != h.Port || old.Protocol != h.Protocol {
 			h.HostKeys = nil // another machine: its key must be checked again
 		}
 		s.dropPool(in.Id)
@@ -261,6 +311,9 @@ func (s *Service) ProbeHostKey(ctx context.Context, in *pb.HostRef) (*pb.HostKey
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	if h.IsRDP() {
+		return s.probeCert(ctx, h)
+	}
 	r, err := sshc.Probe(ctx, h)
 	if err != nil {
 		return nil, status.Error(codes.Unavailable, err.Error())
@@ -269,14 +322,21 @@ func (s *Service) ProbeHostKey(ctx context.Context, in *pb.HostRef) (*pb.HostKey
 }
 
 func (s *Service) TrustHostKey(_ context.Context, in *pb.TrustRequest) (*pb.Host, error) {
-	key, err := sshc.NormalizeKey(in.Key)
-	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, err.Error())
-	}
 	h, err := s.store.Get(in.Id)
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	normalize := sshc.NormalizeKey
+	if h.IsRDP() {
+		normalize = rdpc.NormalizeKey
+	}
+	key, err := normalize(in.Key)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	s.certMu.Lock()
+	delete(s.certs, h.ID)
+	s.certMu.Unlock()
 	if in.Replace {
 		h.HostKeys = nil
 	}
@@ -302,7 +362,8 @@ func mapErr(err error) error {
 		return err
 	case errors.Is(err, hosts.ErrNotFound), errors.Is(err, os.ErrNotExist):
 		return status.Error(codes.NotFound, err.Error())
-	case errors.Is(err, sshc.ErrHostKeyUnknown), errors.Is(err, sshc.ErrHostKeyChanged):
+	case errors.Is(err, sshc.ErrHostKeyUnknown), errors.Is(err, sshc.ErrHostKeyChanged),
+		errors.Is(err, rdpc.ErrCertUnknown), errors.Is(err, rdpc.ErrCertChanged):
 		// The app checks the key (ProbeHostKey) and asks the user.
 		return status.Error(codes.FailedPrecondition, "hostkey: "+err.Error())
 	case errors.As(err, &exists):
@@ -329,6 +390,9 @@ func (s *Service) dial(ctx context.Context, id string) (*ssh.Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	if h.IsRDP() {
+		return nil, status.Error(codes.FailedPrecondition, h.Name+" is a remote desktop: it has no terminal or files")
+	}
 	if h.JumpID != "" {
 		return nil, errors.New("connecting through a jump host is not supported yet")
 	}
@@ -339,6 +403,13 @@ func (s *Service) dial(ctx context.Context, id string) (*ssh.Client, error) {
 func (s *Service) fs(ctx context.Context, side string) (fsys.FS, error) {
 	if side == "" {
 		return s.local, nil
+	}
+	if h, err := s.store.Get(side); err == nil && h.IsRDP() {
+		dir := s.shareOf(h.ID)
+		if dir == "" {
+			return nil, status.Error(codes.FailedPrecondition, "remote desktops have no exchange folder here")
+		}
+		return fsys.Rooted{Folder: dir}, nil
 	}
 	s.poolMu.Lock()
 	r, ok := s.pool[side]

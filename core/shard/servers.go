@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -29,7 +30,15 @@ const (
 const modeServers = "servers"
 
 // Keys of Server.extra owned by this app. Other apps' keys are kept as is.
-const extraStartDir = AppID + ".start_dir"
+const (
+	extraStartDir = AppID + ".start_dir"
+	// extraProtocol repeats Server.protocol for an RDP host: an older Shard
+	// drops the field, and Cellar also skips servers marked here.
+	extraProtocol = AppID + ".protocol"
+	// extraGateway: an RDP host's Remote Desktop Gateway, JSON
+	// (hosts.Gateway). Extra is sealed by Shard like the password.
+	extraGateway = AppID + ".rdp_gateway"
+)
 
 // ErrNoKeys: Shard does not give this app the SSH keys of its safe.
 var ErrNoKeys = errors.New("Shard does not share its SSH keys with this app")
@@ -57,6 +66,9 @@ func toServer(h hosts.Host) *pb.Server {
 		Tags:         slices.Clone(h.Tags),
 		CreatedMs:    h.CreatedMs,
 	}
+	if h.IsRDP() {
+		sv.Protocol = pb.Server_RDP
+	}
 	switch h.Auth {
 	case hosts.AuthPassword:
 		sv.Auth, sv.Password = pb.Server_PASSWORD, h.Password
@@ -75,6 +87,16 @@ func toServer(h hosts.Host) *pb.Server {
 	}
 	if h.StartDir != "" {
 		extra[extraStartDir] = []byte(h.StartDir)
+	}
+	if h.IsRDP() {
+		extra[extraProtocol] = []byte(hosts.ProtocolRDP)
+		if h.Gateway != nil {
+			b, err := json.Marshal(h.Gateway)
+			if err != nil {
+				panic(err) // a plain struct: cannot fail
+			}
+			extra[extraGateway] = b
+		}
 	}
 	if len(extra) > 0 {
 		sv.Extra = extra
@@ -99,6 +121,9 @@ func fromServer(sv *pb.Server, local *hosts.Host) hosts.Host {
 		CreatedMs: sv.CreatedMs,
 		UpdatedMs: sv.ModifiedMs,
 	}
+	if sv.Protocol == pb.Server_RDP || string(sv.Extra[extraProtocol]) == hosts.ProtocolRDP {
+		h.Protocol = hosts.ProtocolRDP
+	}
 	switch sv.Auth {
 	case pb.Server_PASSWORD:
 		h.Auth, h.Password = hosts.AuthPassword, sv.Password
@@ -121,6 +146,16 @@ func fromServer(sv *pb.Server, local *hosts.Host) hosts.Host {
 			h.StartDir = string(v)
 			continue
 		}
+		if k == extraProtocol {
+			continue
+		}
+		if k == extraGateway {
+			var g hosts.Gateway
+			if h.IsRDP() && json.Unmarshal(v, &g) == nil && g.Address != "" {
+				h.Gateway = &g
+			}
+			continue
+		}
 		if !ownExtra(k) {
 			if h.Extra == nil {
 				h.Extra = map[string][]byte{}
@@ -129,6 +164,12 @@ func fromServer(sv *pb.Server, local *hosts.Host) hosts.Host {
 		}
 	}
 	return h
+}
+
+// usable reports whether this app speaks the server's protocol. Others
+// (a newer Shard's) are left out of the local list and never written.
+func usable(sv *pb.Server) bool {
+	return sv.Protocol == pb.Server_SSH || sv.Protocol == pb.Server_RDP
 }
 
 // serverHash says whether a host changed in what the shared list holds.
@@ -191,7 +232,11 @@ func (s *Syncer) syncServers(ctx context.Context, cli pb.ConnectorClient) error 
 				return err
 			}
 			for _, id := range ids {
-				remote[id] = got[id] // missing = removed meanwhile
+				if sv := got[id]; sv != nil && usable(sv) {
+					remote[id] = sv
+				} else {
+					remote[id] = nil // removed meanwhile, or not ours to show
+				}
 			}
 			cursor = r.Cursor
 		}
@@ -209,7 +254,9 @@ func (s *Syncer) syncServers(ctx context.Context, cli pb.ConnectorClient) error 
 				cursor = r.Cursor // from the first page: later changes are listed again
 			}
 			for _, sv := range r.Servers {
-				remote[sv.Id] = sv
+				if usable(sv) {
+					remote[sv.Id] = sv
+				}
 			}
 			if page = r.NextPageToken; page == "" {
 				break

@@ -1,0 +1,100 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Before 1.0.0 the stored host list, the gRPC API between the app and the core and the data
+kept in Shard may change between minor versions.
+
+## [Unreleased]
+
+## [0.3.0] - 2026-12-02
+
+### Added
+
+- **RDP exchange folder**: each RDP host has a folder on this device
+  (`~/.local/share/selfhold/postern/rdp-files/<host id>`), shared into its sessions as the
+  drive `\\tsclient\Postern`. In Files, pick the RDP host as a panel to copy to and from
+  it; the host list has an **Exchange folder** button for it. Nothing else of this device
+  is shared with the server.
+- **Images on the RDP clipboard**, both ways: copied on the server, they land on this
+  device's clipboard; copied here, they are offered to the server while the desktop has
+  focus.
+- **Settings** dialog, opened with the gear in the header. The UI language is chosen
+  there now.
+- **Terminal selection like in a Linux terminal**: Shift+click extends the selection,
+  dragging past the top or bottom edge scrolls the view, and holding Shift keeps the mouse
+  from a remote program that takes it (htop, mc).
+
+### Changed
+
+- The English/Russian switch left the header; it is in Settings.
+
+### Fixed
+
+- **Linux: the window after a monitor change.** When the monitor configuration changed
+  (a monitor plugged in or out, the lid closed, another resolution or scale), the window
+  became huge and cut off (X11) or drew into a quarter of itself (Wayland). The window now
+  follows the new scale; it may blink once while it does.
+
+## [0.2.0] - 2026-12-02
+
+### Added
+
+- **Full screen for remote desktops**: the desktop alone in the window, entered with
+  **Full screen** or Ctrl+Alt+Enter, left with Ctrl+Alt+Enter or the top edge of the
+  screen. The tabs and the open section stay as they were.
+- **Text on the RDP clipboard**, both ways: copied on the server, it lands on this
+  device's clipboard; copied here, it is offered to the server while the desktop has
+  focus.
+
+### Fixed
+
+- An RDP connection that needs a user and password the host does not have (or a smart
+  card) now says so, naming the server or the gateway, instead of failing without a
+  reason.
+
+## [0.1.0] - 2026-12-02
+
+First version (not published as a release).
+
+### Added
+
+- **Postern** (formerly SSH Manager): an SSH terminal, a remote desktop (RDP) client and a
+  two-panel file manager in the spirit of Midnight Commander, for Linux. Part of
+  [SelfHold](https://github.com/SelfHold); sync through Shard is optional.
+- **Hosts**: a list of servers with a name, group, tags, notes and a start folder. Login
+  by password, a pasted private key (with an optional passphrase), ssh-agent or an SSH key
+  from the Shard safe (fetched for each connection, never stored).
+- **Host-key trust**: the server's key is shown with its SHA256 fingerprint on the first
+  connection and must be confirmed. A changed key is reported as such and is never
+  replaced without an explicit action.
+- **Remote desktops (RDP)** through libfreerdp 3: a host can be an RDP host instead of
+  SSH. Its desktop opens in a tab next to the terminals, scaled to fit; keys go to the
+  server as physical keys, so its keyboard layout decides the characters. Login by user
+  (`DOMAIN\user` or `user@domain`) and password, directly or through a **Remote Desktop
+  Gateway**. The server's TLS certificate is trusted like a host key (`x509 SHA256:…` on
+  the host); FreeRDP's own certificate store is never used.
+- **Import .rdp**: reads a file saved by mstsc (address, user, gateway) into a new host;
+  what Postern does not do yet (device redirection, sound, RemoteApp, …) is listed and
+  left out.
+- **Terminal**: tabs of SSH sessions (xterm-256color). Selecting text fills the PRIMARY
+  selection, the middle button pastes it, the right button opens a menu (copy, paste,
+  select all), Ctrl+Shift+C / Ctrl+Shift+V copy and paste.
+- **Files**: two panels, each showing this device or any host, to copy between this
+  device and a server or between two servers. Midnight Commander keys: `Tab`, `Enter`,
+  `Backspace`, `Ins`/`Space`, `F5` copy, `F6` move, `F7` folder, `F8`/`Delete`, `F2`
+  rename, `Ctrl+R` refresh.
+- **Sync through Shard** (optional): pairing with a 6-digit code; hosts in Shard's shared
+  server list (shared with Cellar, RDP hosts included as `protocol = RDP`), trusted host
+  keys and the SSH keys of the Shard safe. With an older Shard the host list is one
+  record of this app, merged by host.
+- **UI languages**: English (default) and Russian, kept on this device.
+- **Linux packages**: deb, rpm and Arch, built with `make package-linux`; they depend on
+  GTK 3 and FreeRDP 3.
+
+[Unreleased]: https://github.com/SelfHold/postern/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/SelfHold/postern/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/SelfHold/postern/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/SelfHold/postern/releases/tag/v0.1.0

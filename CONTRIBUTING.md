@@ -47,8 +47,9 @@ plan agreed in an issue first.
 
 ## Architecture rules
 
-- **The core owns everything.** SSH, SFTP, host keys, transfers and sync live in the Go
-  core (`core/`). The Flutter app (`app/`) only renders and calls the gRPC API
+- **The core owns everything.** SSH, RDP, SFTP, host keys, transfers and sync live in the
+  Go core (`core/`). RDP is libfreerdp 3 through cgo (`core/rdpc`), behind the build tag
+  `linux && cgo && !android`; other builds get a stub that reports RDP as unavailable. The Flutter app (`app/`) only renders and calls the gRPC API
   (`proto/postern.proto`).
 - **No daemon.** `core/embed` runs the core inside the app's process (`desktopbind` on
   Linux, `mobilebind` on Android). Keep platform specifics behind these seams and in the
@@ -67,6 +68,9 @@ plan agreed in an issue first.
 - **Private keys.** A key from the Shard safe (`SAFE_KEY`, scope `ssh_keys`) is fetched
   per connection and never stored. A pasted key is never put into the shared server
   list. Logs, errors and RPC errors carry no passwords, keys or tokens.
+- **RDP certificates** follow the host-key rules: `x509 SHA256:<base64>` lines in
+  `host_keys`, decided in Go (`VerifyX509Certificate` with external certificate
+  management), never FreeRDP's own store or prompts.
 - **Host keys** are trusted explicitly: probe, then the user confirms the fingerprint. A
   changed key is never replaced without an explicit user action. Trusted keys live on the
   host (`host_keys`), so they sync and are shared with Cellar.

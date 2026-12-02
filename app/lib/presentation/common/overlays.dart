@@ -441,6 +441,45 @@ class _OptionItemState extends State<_OptionItem> {
   }
 }
 
+/// One row of a context menu; [value] is what [showHmMenu] returns.
+class HmMenuItem<T> {
+  const HmMenuItem(this.label, this.value, {this.hint, this.enabled = true});
+
+  final String label;
+  final T value;
+
+  /// The keyboard shortcut, shown on the right.
+  final String? hint;
+  final bool enabled;
+}
+
+/// Opens a context menu at [at] (global coordinates), kept inside the window.
+Future<T?> showHmMenu<T>(BuildContext context, {required Offset at, required List<HmMenuItem<T>> items}) {
+  final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+  final hm = Hm.of(context);
+  return showMenu<T>(
+    context: context,
+    position: RelativeRect.fromRect(overlay.globalToLocal(at) & Size.zero, Offset.zero & overlay.size),
+    popUpAnimationStyle: AnimationStyle.noAnimation,
+    items: [
+      for (final i in items)
+        PopupMenuItem<T>(
+          value: i.value,
+          enabled: i.enabled,
+          height: hm.mobile ? 48 : 32,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(i.label, style: HmText.jb(12, color: i.enabled ? HmColors.text : HmColors.paused)),
+              ),
+              if (i.hint != null) ...[const SizedBox(width: 24), Text(i.hint!, style: HmText.jb(11, color: HmColors.muted))],
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
 /// Toast types.
 enum ToastKind { success, error, info, warning }
 

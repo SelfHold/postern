@@ -1,9 +1,9 @@
 # Postern
 
-An SSH terminal and a two-panel file manager in the spirit of Midnight Commander, for
-Linux (Android later). Postern was formerly called SSH Manager.
+An SSH terminal, a remote desktop (RDP) client and a two-panel file manager in the spirit
+of Midnight Commander, for Linux (Android later). Postern was formerly called SSH Manager.
 
-**Status:** a personal project at an early stage (0.1.0). It works for daily use on Linux,
+**Status:** a personal project at an early stage (0.3.0). It works for daily use on Linux,
 but expect rough edges and breaking changes. There are no releases yet: build it from
 source.
 
@@ -16,18 +16,34 @@ that work on their own and can optionally sync through
 - **Hosts**: a list of servers with a name, group, tags, notes and a start folder.
   Login by password, a pasted private key (with an optional passphrase), ssh-agent
   (desktops only) or an SSH key from the Shard safe.
+- **Remote desktops (RDP)**: a host can be an RDP host instead of SSH. Its desktop opens
+  in a tab next to the terminals, scaled to fit; keys go to the server as physical keys,
+  so its keyboard layout decides the characters. Text and images on the clipboard go
+  both ways (copied on the server, they land on this device's clipboard; copied here,
+  they are offered to the server while the desktop has focus). Files go through an
+  **exchange folder**: each RDP host has one on this device
+  (`~/.local/share/selfhold/postern/rdp-files/<host id>`), shared into its sessions as
+  the drive `\\tsclient\Postern`. In Files, pick the RDP host as a panel to copy to and
+  from it; nothing else of this device is shared with the server. Login by user (`DOMAIN\user` or
+  `user@domain`) and password, directly or through a **Remote Desktop Gateway**.
+  **Import .rdp** reads a file saved by mstsc (address, user, gateway); what it asks for
+  that Postern does not do yet (device redirection, sound, RemoteApp, ...) is listed and
+  left out. RDP hosts are stored like the others: locally, or in Shard's shared server
+  list.
 - **Host-key trust**: the server's key is shown with its SHA256 fingerprint on the first
   connection and must be confirmed. A changed key is reported as such and is never
   replaced without an explicit action.
-- **Terminal**: tabs of SSH sessions (xterm-256color). Ctrl+Shift+C / Ctrl+Shift+V copy
-  and paste; on phones there is a bar with Esc, Tab, Ctrl and arrow keys.
+- **Terminal**: tabs of SSH sessions (xterm-256color). As in a Linux terminal,
+  selecting text fills the PRIMARY selection, the middle button or Shift+Insert pastes
+  it, the right button opens a menu, and Ctrl+Shift+C / Ctrl+Shift+V copy and paste.
+  Hold Shift to use the mouse when a remote program (htop, mc) takes it. On phones there is a bar with Esc, Tab, Ctrl and arrow keys.
 - **Files**: two panels. Each panel shows this device or any host, so you can copy
   between this device and a server, or between two servers. Keys: `Tab` switches panels,
   `Enter` opens, `Backspace` goes up, `Ins`/`Space` selects, `F5` copies, `F6` moves,
   `F7` makes a folder, `F8`/`Delete` deletes, `F2` renames, `Ctrl+R` refreshes.
 - **Sync through Shard** (optional): the host list, trusted host keys and the SSH keys of
   the Shard safe. See [below](#sync-through-shard).
-- **UI languages**: English (default) and Russian, switched in the header. The choice is
+- **UI languages**: English (default) and Russian, switched in Settings (gear in the header). The choice is
   kept on this device.
 
 ## Platforms
@@ -44,6 +60,12 @@ Windows is not a target.
 - **Host keys are trusted explicitly.** Before the first connection the app probes the
   server's key and the user confirms the fingerprint. A key that differs from the trusted
   one blocks the connection until the user decides to replace it.
+- **RDP certificates likewise.** An RDP server's TLS certificate is shown with its SHA256
+  fingerprint and kept on the host (`x509 SHA256:...`); a session accepts only a trusted
+  one. Behind a gateway the server cannot be probed beforehand, so the certificate met
+  while connecting is shown instead. A gateway's certificate must be signed by a CA the
+  system trusts, or be trusted the same way. FreeRDP's own certificate store is never
+  used, and no credentials are sent before the certificate is accepted.
 - **Private keys from the Shard safe are never stored.** A key picked from the safe
   (scope `ssh_keys`) is fetched from Shard for each connection and only kept in memory
   while connecting. A key pasted into the app is not put into Shard's shared server list:
@@ -61,9 +83,9 @@ Windows is not a target.
 
 ## How it is built
 
-- A **Go core** (`core/`) does SSH, SFTP, transfers and sync:
-  `hosts` (list and deterministic merge), `sshc` (SSH, host keys), `fsys` (local and SFTP
-  trees, transfers), `shard` (Connector client, sync), `rpc` (the gRPC API), `embed`
+- A **Go core** (`core/`) does SSH, RDP, SFTP, transfers and sync:
+  `hosts` (list and deterministic merge), `sshc` (SSH, host keys), `rdpc` (RDP through
+  libfreerdp 3, certificates, .rdp files), `fsys` (local and SFTP trees, transfers), `shard` (Connector client, sync), `rpc` (the gRPC API), `embed`
   (runs the core inside the app).
 - A **Flutter app** (`app/`) draws the UI and holds no logic of its own: dark theme only,
   colours and type from the design tokens only.
@@ -81,6 +103,9 @@ runs inside the app (`mobilebind`, gomobile).
 Prerequisites:
 
 - Go 1.27 with cgo (gcc)
+- FreeRDP 3 with its headers (`freerdp` on Arch, `freerdp3-dev` on Debian/Ubuntu,
+  `freerdp-devel` on Fedora): the core's RDP client links libfreerdp. Builds without cgo
+  (Android for now) have no RDP.
 - Flutter 3.41 with the Linux desktop toolchain (clang, CMake, Ninja, GTK 3 headers)
 - only for `make proto`: `protoc` with `protoc-gen-go`, `protoc-gen-go-grpc` and
   `protoc-gen-dart` (expected in `~/.pub-cache/bin`)
@@ -126,7 +151,10 @@ allow the request in Shard if Shard shows the same code. After that:
 - **Shared server list** (Shard with the `servers` scope): hosts are Shard's own server
   entries. [Cellar](https://github.com/SelfHold/cellar) uses the
   same list, and trusted host keys are shared too. Extra data of each app lives in
-  `Server.extra` under its own prefix (here `postern.start_dir`).
+  `Server.extra` under its own prefix (here `postern.start_dir`; for RDP hosts also
+  `postern.protocol` and `postern.rdp_gateway`). An RDP host is a server with
+  `protocol = RDP`; this needs a Shard that knows the field (an older one refuses its
+  certificate fingerprints). Cellar leaves RDP servers out.
 - **Fallback** (an older Shard): the list is one record of this app, `hosts.json`.
   Concurrent offline edits are merged by host, and deletions are kept as tombstones.
   When Shard later gains the scope, the hosts move to the shared list once. The record
@@ -160,6 +188,11 @@ What's missing:
 
 ## Not supported yet
 
+- RDP: copying files through the clipboard (use the exchange folder), sound, sharing
+  other folders and devices, RemoteApp, several monitors, the server's mouse pointer
+  shape (the local one is shown), resizing the desktop with the window (it is fitted
+  instead; reconnect for a new size), smart-card and Microsoft Entra sign-in. The
+  desktop comes as plain bitmap updates (no GFX/H.264).
 - Jump hosts (`jump_id` is kept and synced, but connecting through one is refused).
 - Port forwarding, SCP fallback for servers without SFTP, file viewing and editing.
 - Sealing the local `hosts.json` (for example with Shard's `AppKey`, Connector guide

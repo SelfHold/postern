@@ -22,9 +22,16 @@ Future<bool> ensureTrusted(BuildContext context, Host h) async {
   if (k.status == HostKey_Status.KNOWN) return true;
   if (!context.mounted) return false;
   final changed = k.status == HostKey_Status.CHANGED;
+  final cert = k.type.startsWith('x509');
+  final gateway = k.type.contains('gateway');
   final ok = await showHmModal<bool>(
     context,
-    title: changed ? tr('The server key has CHANGED', 'Ключ сервера ИЗМЕНИЛСЯ') : tr('New server', 'Новый сервер'),
+    title: switch ((changed, cert)) {
+      (true, false) => tr('The server key has CHANGED', 'Ключ сервера ИЗМЕНИЛСЯ'),
+      (true, true) => tr('The certificate has CHANGED', 'Сертификат ИЗМЕНИЛСЯ'),
+      _ when gateway => tr('Gateway certificate', 'Сертификат шлюза'),
+      _ => tr('New server', 'Новый сервер'),
+    },
     size: HmModalSize.md,
     body: (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -42,19 +49,36 @@ Future<bool> ensureTrusted(BuildContext context, Host h) async {
           )
         else
           Text(
-            tr('This is the first connection to ${h.address}. Compare the fingerprint with the server\'s before trusting it.',
-                'Это первое подключение к ${h.address}. Сверьте отпечаток с сервером, прежде чем доверять ему.'),
+            tr(
+              'This is the first connection to ${h.address}. Compare the fingerprint with the server\'s before trusting it.',
+              'Это первое подключение к ${h.address}. Сверьте отпечаток с сервером, прежде чем доверять ему.',
+            ),
             style: HmText.body.copyWith(color: HmColors.muted),
           ),
         const SizedBox(height: 16),
-        HmField(tr('Key type', 'Тип ключа'), Text(k.type)),
+        if (gateway) ...[
+          Text(
+            tr(
+              'The gateway\'s certificate is not signed by a known authority. Trust it only if it is yours.',
+              'Сертификат шлюза не подписан известным центром. Доверяйте ему, только если это ваш шлюз.',
+            ),
+            style: HmText.body.copyWith(color: HmColors.muted),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (cert) ...[
+          if (k.subject.isNotEmpty) HmField(tr('Certificate', 'Сертификат'), SelectableText(k.subject)),
+        ] else
+          HmField(tr('Key type', 'Тип ключа'), Text(k.type)),
         HmField(tr('Fingerprint', 'Отпечаток'), SelectableText(k.fingerprint, style: HmText.bodyStrong.copyWith(color: HmColors.accent))),
       ],
     ),
     actions: (ctx) => [
       HmButton(tr('Cancel', 'Отмена'), variant: HmVariant.neutral, onPressed: () => Navigator.pop(ctx, false)),
       HmButton(
-        changed ? tr('Trust the new key', 'Доверять новому ключу') : tr('Trust and connect', 'Доверять и подключиться'),
+        changed
+            ? (cert ? tr('Trust the new certificate', 'Доверять новому сертификату') : tr('Trust the new key', 'Доверять новому ключу'))
+            : tr('Trust and connect', 'Доверять и подключиться'),
         variant: changed ? HmVariant.red : HmVariant.primary,
         onPressed: () => Navigator.pop(ctx, true),
       ),
