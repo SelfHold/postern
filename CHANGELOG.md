@@ -9,6 +9,17 @@ kept in Shard may change between minor versions.
 
 ## [Unreleased]
 
+### Added
+
+- **macOS app.** `make build-mac` builds `Postern.app` (Apple silicon and Intel) with the core
+  inside; `make package-mac` makes a disk image.
+
+### Fixed
+
+- **Android: the app starts.** It stopped at "MissingPluginException (No implementation found
+  for method start on channel dev.selfhold.postern/core)": the APK held no core. It now starts the
+  core inside the app and syncs through Shard when Shard is installed.
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

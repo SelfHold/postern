@@ -1,4 +1,4 @@
-.PHONY: all test vet core-lib build-linux build-apk aar proto app-deps app-test app-run clean package-linux icons
+.PHONY: all test vet core-lib build-linux core-dylib build-mac package-mac build-apk aar proto app-deps app-test app-run clean package-linux icons
 
 # Every build output lands in builds/.
 BIN := builds
@@ -45,6 +45,37 @@ build-linux: app-deps
 	cp -r app/build/linux/x64/release/bundle/. $(BIN)/linux/
 	@echo "app: $(BIN)/linux/postern"
 
+# macOS app; runs on a Mac only (Xcode). The core is a universal (arm64 +
+# x86_64) libpostern.dylib in Postern.app/Contents/Frameworks, where the app opens
+# it (for `flutter run`, point POSTERN_CORE at builds/macos/libpostern.dylib); the
+# bundle is signed again (ad hoc) after it is put there.
+MAC_APP := $(BIN)/macos/Postern.app
+CORE_DYLIB := $(BIN)/macos/libpostern.dylib
+core-dylib:
+	@test "$$(uname -s)" = Darwin || { echo "core-dylib and build-mac run on macOS (flutter build macos needs Xcode)"; exit 1; }
+	for a in arm64 amd64; do \
+		CGO_ENABLED=1 GOOS=darwin GOARCH=$$a go build -buildmode=c-shared -ldflags '$(GO_LDFLAGS)' -o $(BIN)/macos/$$a/libpostern.dylib ./desktopbind || exit 1; \
+	done
+	lipo -create -output $(CORE_DYLIB) $(BIN)/macos/arm64/libpostern.dylib $(BIN)/macos/amd64/libpostern.dylib
+	rm -rf $(BIN)/macos/arm64 $(BIN)/macos/amd64
+
+build-mac: core-dylib app-deps
+	cd app && flutter build macos --release $(DEFINES)
+	rm -rf $(MAC_APP) && ditto app/build/macos/Build/Products/Release/Postern.app $(MAC_APP)
+	mkdir -p $(MAC_APP)/Contents/Frameworks
+	cp $(CORE_DYLIB) $(MAC_APP)/Contents/Frameworks/
+	codesign --force --sign - $(MAC_APP)/Contents/Frameworks/libpostern.dylib
+	codesign --force --sign - --preserve-metadata=entitlements,flags $(MAC_APP)
+	@echo "app: $(MAC_APP)"
+
+# A disk image with the app and an Applications link, in $(BIN)/packages/.
+package-mac: build-mac
+	rm -rf $(BIN)/dmg && mkdir -p $(BIN)/dmg $(BIN)/packages
+	ditto $(MAC_APP) $(BIN)/dmg/Postern.app
+	ln -s /Applications $(BIN)/dmg/Applications
+	hdiutil create -volname Postern -srcfolder $(BIN)/dmg -ov -format UDZO $(BIN)/packages/postern-$(VERSION)-macos.dmg
+	rm -rf $(BIN)/dmg
+
 # Linux packages from the build-linux output, described in packaging/linux/nfpm.yaml.
 # PKG picks the formats (deb, rpm, archlinux; all three by default), e.g.
 #   make package-linux PKG=archlinux
@@ -66,6 +97,7 @@ icons:
 # side (CoreService, MethodChannel "dev.selfhold.postern/core", Shard binding)
 # is not written yet: see README.
 aar:
+	mkdir -p app/android/app/libs
 	ANDROID_NDK_HOME=$(NDK) gomobile bind -target=android/arm64,android/amd64 -androidapi 26 \
 		-javapkg dev.selfhold.postern -ldflags='-s -w $(GO_LDFLAGS)' -o app/android/app/libs/postern.aar ./mobilebind
 

@@ -51,7 +51,10 @@ that work on their own and can optionally sync through
 - **Linux**: the current target.
 - **Android**: the Go side is ready, the Kotlin glue is not (see
   [Android](#android-not-done-yet)).
-- **macOS and iOS**: planned, not built yet.
+- **macOS** (Apple silicon and Intel): `make build-mac` on a Mac with Xcode builds
+  `builds/macos/Postern.app`, `make package-mac` a disk image. The app is signed ad hoc, not
+  notarized: open it the first time with right click > Open.
+- **iOS**: planned.
 
 Windows is not a target.
 
@@ -115,6 +118,8 @@ Prerequisites:
 ```bash
 make build-linux     # the app with the core linked in → builds/linux/postern
 make package-linux  # deb, rpm and Arch packages in builds/packages (PKG=archlinux for one)
+make build-mac      # macOS app in builds/macos/Postern.app (universal), on a Mac with Xcode
+make package-mac    # the same as a disk image in builds/packages
 make icons          # re-render the PNG icons from the SVGs in branding/ (rsvg-convert)
 make app-run         # run the app in debug mode
 make test            # Go tests, incl. an end-to-end SSH/SFTP test on a built-in server

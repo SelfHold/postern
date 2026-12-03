@@ -43,8 +43,10 @@ class AndroidLauncher implements CoreLauncher {
 /// instance quits, the next reconnect starts the core here.
 class DesktopLauncher implements CoreLauncher {
   static String get configDir {
-    final xdg = Platform.environment['XDG_CONFIG_HOME'];
     final home = Platform.environment['HOME'] ?? '.';
+    // Go's os.UserConfigDir, where the core keeps its files.
+    if (Platform.isMacOS) return p.join(home, 'Library', 'Application Support', 'selfhold', 'postern');
+    final xdg = Platform.environment['XDG_CONFIG_HOME'];
     return p.join(xdg != null && xdg.isNotEmpty ? xdg : p.join(home, '.config'), 'selfhold', 'postern');
   }
 

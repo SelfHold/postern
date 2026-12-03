@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:ffi';
+import 'dart:io';
 
 /// The desktop core inside this process (Go, `desktopbind`), linked into the
-/// executable (app/linux/CMakeLists.txt).
+/// executable on Linux (app/linux/CMakeLists.txt), libpostern.dylib in the
+/// app bundle on macOS.
 class NativeCore {
   NativeCore._(DynamicLibrary lib)
     : _start = lib.lookupFunction<Pointer<Uint8> Function(), Pointer<Uint8> Function()>('PosternStart'),
@@ -11,7 +13,17 @@ class NativeCore {
 
   static NativeCore? _instance;
 
-  static NativeCore get instance => _instance ??= NativeCore._(DynamicLibrary.process());
+  static NativeCore get instance => _instance ??= NativeCore._(_open());
+
+  /// macOS: libpostern.dylib in the bundle's Contents/Frameworks (`make build-mac`),
+  /// or the file named by $POSTERN_CORE (for `flutter run`).
+  static DynamicLibrary _open() {
+    if (Platform.isMacOS) {
+      final dylib = Platform.environment['POSTERN_CORE'] ?? '${File(Platform.resolvedExecutable).parent.parent.path}/Frameworks/libpostern.dylib';
+      return DynamicLibrary.open(dylib);
+    }
+    return DynamicLibrary.process();
+  }
 
   final Pointer<Uint8> Function() _start;
   final void Function() _stop;
