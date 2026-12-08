@@ -3,7 +3,7 @@
 An SSH terminal, a remote desktop (RDP) client and a two-panel file manager in the spirit
 of Midnight Commander, for Linux (Android later). Postern was formerly called SSH Manager.
 
-**Status:** a personal project at an early stage (0.3.0). It works for daily use on Linux,
+**Status:** a personal project at an early stage (0.4.0). It works for daily use on Linux,
 but expect rough edges and breaking changes. There are no releases yet: build it from
 source.
 

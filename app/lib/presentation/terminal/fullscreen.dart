@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 
 import '../../core/desktop/desktop_window.dart';
 import '../../core/i18n.dart';
@@ -49,13 +50,24 @@ class _FullscreenDesktopState extends State<FullscreenDesktop> {
     super.dispose();
   }
 
+  /// Height of the strip at the top that brings the bar: the gap above it.
+  /// Wider than a pixel or two, as with a fractional scale (GTK3 rounds 1.25
+  /// up to 2) the pointer pressed against the edge may not be reported at 0.
+  static const _edge = 8.0;
+
   void _hover(Offset p) {
-    // Shown at the very top edge; hidden once the pointer is well below the bar.
-    if (p.dy <= 2 && !_bar) {
+    // Shown at the top edge; hidden once the pointer is well below the bar.
+    if (p.dy <= _edge && !_bar) {
       setState(() => _bar = true);
     } else if (p.dy > 80 && _bar && widget.session.status == SessionStatus.open) {
       setState(() => _bar = false);
     }
+  }
+
+  /// The pointer may leave the window through the top before a hover that
+  /// close to the edge is reported.
+  void _left(PointerExitEvent e) {
+    if (e.localPosition.dy <= _edge && !_bar) setState(() => _bar = true);
   }
 
   Future<void> _reconnect() async {
@@ -80,7 +92,11 @@ class _FullscreenDesktopState extends State<FullscreenDesktop> {
           return Stack(
             children: [
               Positioned.fill(
-                child: DesktopView(session: s, focusNode: _focus, refit: true, onHover: _hover, onToggleFullscreen: exitFullscreen),
+                child: MouseRegion(
+                  opaque: false,
+                  onExit: _left,
+                  child: DesktopView(session: s, focusNode: _focus, refit: true, onHover: _hover, onToggleFullscreen: exitFullscreen),
+                ),
               ),
               if (_bar || !open)
                 Positioned(

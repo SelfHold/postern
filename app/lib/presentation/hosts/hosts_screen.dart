@@ -125,7 +125,8 @@ class _HostsScreenState extends State<HostsScreen> {
                   sortKey: (h) => h.name.toLowerCase(),
                   cell: (h) => Row(
                     children: [
-                      if (isRdp(h)) ...[const HmBadge('RDP', tone: HmTone.info), const SizedBox(width: 8)],
+                      isRdp(h) ? const HmBadge('RDP', tone: HmTone.info) : const HmBadge('SSH', tone: HmTone.ok),
+                      const SizedBox(width: 8),
                       Flexible(
                         child: Text(h.name, style: HmText.bodyStrong, overflow: TextOverflow.ellipsis),
                       ),

@@ -95,9 +95,13 @@ class HmTextField extends StatefulWidget {
     this.identifier = false,
     this.formatters,
     this.lines = 1,
+    this.showLabel = true,
   });
 
   final String label;
+
+  /// false: a bare field (grid rows); [label] is still its semantic name.
+  final bool showLabel;
   final TextEditingController? controller;
   final bool required;
   final String? error;
@@ -127,11 +131,9 @@ class _HmTextFieldState extends State<HmTextField> {
   @override
   Widget build(BuildContext context) {
     final hm = Hm.of(context);
-    return HmFormField(
+    final field = Semantics(
+      textField: true,
       label: widget.label,
-      required: widget.required,
-      error: widget.error,
-      hint: widget.hint,
       child: TextField(
         controller: widget.controller,
         autofocus: widget.autofocus,
@@ -166,6 +168,8 @@ class _HmTextFieldState extends State<HmTextField> {
         ),
       ),
     );
+    if (!widget.showLabel) return field;
+    return HmFormField(label: widget.label, required: widget.required, error: widget.error, hint: widget.hint, child: field);
   }
 }
 
@@ -301,16 +305,7 @@ class HmCheckRow extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    color: value ? HmColors.accent : HmColors.bg,
-                    borderRadius: BorderRadius.circular(3),
-                    border: Border.all(color: value ? HmColors.accent : HmColors.border),
-                  ),
-                  child: value ? const Icon(Icons.check, size: 11, color: HmColors.onAccent) : null,
-                ),
+                _CheckMark(value),
                 const SizedBox(width: 8),
                 Flexible(child: Text(label, style: HmText.jb(12))),
               ],
@@ -320,6 +315,57 @@ class HmCheckRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CheckMark extends StatelessWidget {
+  const _CheckMark(this.value);
+
+  final bool? value; // null: some of many
+
+  @override
+  Widget build(BuildContext context) {
+    final filled = value ?? true;
+    return Container(
+      width: 14,
+      height: 14,
+      decoration: BoxDecoration(
+        color: filled ? HmColors.accent : HmColors.bg,
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: filled ? HmColors.accent : HmColors.border),
+      ),
+      child: filled ? Icon(value == null ? Icons.remove : Icons.check, size: 11, color: HmColors.onAccent) : null,
+    );
+  }
+}
+
+/// A bare checkbox for table rows and headers, with a target of [width]
+/// by 44 px. A null [value] means "some of them".
+class HmCheckbox extends StatelessWidget {
+  const HmCheckbox({super.key, required this.label, required this.value, required this.onChanged, this.width = 44});
+
+  final String label; // for screen readers
+  final bool? value;
+  final ValueChanged<bool> onChanged;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    checked: value ?? false,
+    mixed: value == null,
+    label: label,
+    child: MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(!(value ?? false)),
+        child: SizedBox(
+          width: width,
+          height: 44,
+          child: Center(child: _CheckMark(value)),
+        ),
+      ),
+    ),
+  );
 }
 
 /// One of a few short options, all visible; full width on phones.
@@ -373,14 +419,18 @@ class _Segment extends StatelessWidget {
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: EdgeInsets.symmetric(horizontal: expand ? 4 : 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: active ? HmColors.tint(HmColors.accent, HmColors.resting) : Colors.transparent,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(color: active ? HmColors.tint(HmColors.accent, HmColors.ring) : Colors.transparent),
           ),
-          child: Text(label, style: HmText.button.copyWith(color: active ? HmColors.accent : HmColors.muted)),
+          // One line always: a long label shrinks on narrow phones.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label, maxLines: 1, style: HmText.button.copyWith(color: active ? HmColors.accent : HmColors.muted)),
+          ),
         ),
       ),
     ),
@@ -442,5 +492,122 @@ class HmSelect<T> extends StatelessWidget {
     );
     if (!showLabel) return field;
     return HmFormField(label: label, required: required, hint: hint, child: field);
+  }
+}
+
+/// The message composer (chats): grows up to six lines. On desktops Enter
+/// sends and Shift+Enter breaks the line; on phones Enter is a new line and
+/// the send button sends.
+class HmMessageField extends StatefulWidget {
+  const HmMessageField({super.key, required this.controller, required this.onSend, this.focusNode, this.placeholder, this.onPaste, this.onInsertContent, this.onKey});
+
+  final TextEditingController controller;
+  final VoidCallback onSend;
+  final FocusNode? focusNode;
+  final String? placeholder;
+
+  /// Runs on a paste (Ctrl+V, the context menu) before the text paste:
+  /// true means it took the clipboard (files), so no text is pasted.
+  final Future<bool> Function()? onPaste;
+
+  /// A picture or a file the keyboard inserts (Android keyboards paste
+  /// images from their clipboard this way).
+  final ValueChanged<KeyboardInsertedContent>? onInsertContent;
+
+  /// Sees keys before the field (a suggestion list over it takes arrows,
+  /// Enter and Esc while it is open).
+  final KeyEventResult Function(KeyEvent)? onKey;
+
+  @override
+  State<HmMessageField> createState() => _HmMessageFieldState();
+}
+
+class _HmMessageFieldState extends State<HmMessageField> {
+  FocusNode? _own;
+
+  FocusNode get _focus => widget.focusNode ?? (_own ??= FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.onKeyEvent = _key;
+  }
+
+  @override
+  void dispose() {
+    _own?.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _key(FocusNode _, KeyEvent e) {
+    if (widget.onKey?.call(e) == KeyEventResult.handled) return KeyEventResult.handled;
+    if (Hm.of(context).mobile || e is! KeyDownEvent) return KeyEventResult.ignored;
+    if (e.logicalKey != LogicalKeyboardKey.enter && e.logicalKey != LogicalKeyboardKey.numpadEnter) return KeyEventResult.ignored;
+    // Shift+Enter is a new line; Enter while an IME composes confirms the text.
+    if (HardwareKeyboard.instance.isShiftPressed || widget.controller.value.composing.isValid) return KeyEventResult.ignored;
+    widget.onSend();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hm = Hm.of(context);
+    final field = TextField(
+      controller: widget.controller,
+      focusNode: _focus,
+      minLines: 1,
+      maxLines: 6,
+      keyboardType: TextInputType.multiline,
+      textInputAction: TextInputAction.newline,
+      textCapitalization: TextCapitalization.sentences,
+      style: HmText.jb(hm.inputFont),
+      decoration: _decoration(context, hint: widget.placeholder),
+      contentInsertionConfiguration: widget.onInsertContent == null ? null : ContentInsertionConfiguration(onContentInserted: widget.onInsertContent!),
+      contextMenuBuilder: widget.onPaste == null
+          ? null
+          : (context, editable) => AdaptiveTextSelectionToolbar.buttonItems(
+              anchors: editable.contextMenuAnchors,
+              buttonItems: [
+                for (final b in editable.contextMenuButtonItems)
+                  b.type == ContextMenuButtonType.paste
+                      ? b.copyWith(
+                          onPressed: () {
+                            editable.hideToolbar();
+                            _paste(() => editable.pasteText(SelectionChangedCause.toolbar));
+                          },
+                        )
+                      : b,
+              ],
+            ),
+    );
+    if (widget.onPaste == null) return field;
+    return Actions(actions: {PasteTextIntent: _PasteAction(this)}, child: field);
+  }
+
+  /// Files first; the text paste only when there were none.
+  Future<void> _paste(VoidCallback pasteText) async {
+    final took = await widget.onPaste!();
+    if (!took && mounted) pasteText();
+  }
+}
+
+/// Ctrl+V in a message field: [HmMessageField.onPaste] first, then the
+/// field's own text paste.
+class _PasteAction extends ContextAction<PasteTextIntent> {
+  _PasteAction(this.state);
+
+  final _HmMessageFieldState state;
+
+  @override
+  bool get isActionEnabled => callingAction?.isActionEnabled ?? true;
+
+  @override
+  bool consumesKey(PasteTextIntent intent) => callingAction?.consumesKey(intent) ?? true;
+
+  @override
+  Object? invoke(PasteTextIntent intent, [BuildContext? context]) {
+    final text = callingAction;
+    state._paste(() => text is ContextAction<PasteTextIntent> ? text.invoke(intent, context) : text?.invoke(intent));
+    return null;
   }
 }

@@ -202,13 +202,14 @@ class _TerminalPaneState extends State<TerminalPane> {
   }
 
   Future<void> _menu(Offset at) async {
-    final action = await showHmMenu<VoidCallback>(
+    final action = await showContextMenu<VoidCallback>(
       context,
-      at: at,
+      title: tr('Terminal', 'Терминал'),
+      position: at,
       items: [
-        HmMenuItem(tr('Copy', 'Копировать'), _copy, hint: 'Ctrl+Shift+C', enabled: _selected.isNotEmpty),
-        HmMenuItem(tr('Paste', 'Вставить'), _paste, hint: 'Ctrl+Shift+V', enabled: !widget.readOnly),
-        HmMenuItem(tr('Select all', 'Выделить всё'), _selectAll, hint: 'Ctrl+Shift+A'),
+        HmMenuItem(value: _copy, label: tr('Copy', 'Копировать'), hint: 'Ctrl+Shift+C', enabled: _selected.isNotEmpty),
+        HmMenuItem(value: _paste, label: tr('Paste', 'Вставить'), hint: 'Ctrl+Shift+V', enabled: !widget.readOnly),
+        HmMenuItem(value: _selectAll, label: tr('Select all', 'Выделить всё'), hint: 'Ctrl+Shift+A'),
       ],
     );
     if (!mounted) return;

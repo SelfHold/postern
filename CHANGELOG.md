@@ -9,16 +9,38 @@ kept in Shard may change between minor versions.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
 ### Added
 
 - **macOS app.** `make build-mac` builds `Postern.app` (Apple silicon and Intel) with the core
   inside; `make package-mac` makes a disk image.
 
+### Changed
+
+- **Terminal context menu in the app's style.** Right click in a terminal opens the same menu as
+  elsewhere in SelfHold, with the shortcut of each item (Ctrl+Shift+C / V / A) on the right;
+  unavailable items are greyed out.
+- **Dropdowns match the other SelfHold apps.** A select's list opens under its field and flips
+  above it or slides sideways to stay inside the window; segmented controls keep their labels on
+  one line on narrow phones.
+
 ### Fixed
 
+- **Less CPU while idle.** The green status dot no longer pulses: it made the app redraw the
+  whole window on every frame for as long as it was on screen, which cost about half a CPU core
+  and made the app sluggish. Only the red error dot still pulses.
+- **Window content in a quarter of the window** after closing or opening the laptop lid while
+  the app was minimized. The window now gets its right size when it is restored.
 - **Android: the app starts.** It stopped at "MissingPluginException (No implementation found
   for method start on channel dev.selfhold.postern/core)": the APK held no core. It now starts the
   core inside the app and syncs through Shard when Shard is installed.
+- **RDP full screen: the bar with "Exit full screen" shows at the top edge.** With a fractional
+  scale (125 %) it did not appear: it needed the pointer within 2 px of the edge. It now shows
+  within 8 px, and when the pointer leaves the window through the top.
+- **RDP clipboard: a new copy on the server is no longer replaced by the previous one.** When
+  text arrived from the server while this device's clipboard was being read (likelier with large
+  text), the older text was sent back to the server and came back here in place of the new one.
 
 ## [0.3.0] - 2026-12-02
 
@@ -105,7 +127,8 @@ First version (not published as a release).
 - **Linux packages**: deb, rpm and Arch, built with `make package-linux`; they depend on
   GTK 3 and FreeRDP 3.
 
-[Unreleased]: https://github.com/SelfHold/postern/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/SelfHold/postern/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/SelfHold/postern/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SelfHold/postern/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/SelfHold/postern/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/SelfHold/postern/releases/tag/v0.1.0

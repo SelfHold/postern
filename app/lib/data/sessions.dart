@@ -199,26 +199,32 @@ class DesktopSession extends Session {
   int? _serial;
   bool _syncing = false;
 
+  /// Counts what came from the server. A read of the local clipboard that
+  /// a server copy overtook holds the older text: sent, it would put that
+  /// back on the server.
+  int _fromServerCount = 0;
+
   /// Offers this device's clipboard (text, or else an image) to the server
   /// when it changed. The core drops an image it already has (one that came
   /// from the server), so nothing goes round in circles.
   Future<void> syncClipboard() async {
     if (status != SessionStatus.open || _syncing) return;
     _syncing = true;
+    final count = _fromServerCount;
     try {
       final serial = await ClipboardImage.serial();
       if (serial != null && serial == _serial) return;
       final kinds = await ClipboardImage.kinds();
       if (kinds != null && !kinds.text && kinds.image) {
         final png = await ClipboardImage.get();
-        if (png == null || status != SessionStatus.open) return;
+        if (png == null || status != SessionStatus.open || count != _fromServerCount) return;
         _serial = serial;
         _clip = null;
         _send(pb.DesktopIn(clipboardPng: png));
         return;
       }
       final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-      if (status != SessionStatus.open) return;
+      if (status != SessionStatus.open || count != _fromServerCount) return;
       _serial = serial;
       if (text == null || text == _clip) return;
       _clip = text;
@@ -231,6 +237,7 @@ class DesktopSession extends Session {
   }
 
   Future<void> _fromServer(String text) async {
+    _fromServerCount++;
     _clip = text;
     try {
       await Clipboard.setData(ClipboardData(text: text));
@@ -238,6 +245,7 @@ class DesktopSession extends Session {
   }
 
   Future<void> _imageFromServer(List<int> png) async {
+    _fromServerCount++;
     _clip = null;
     await ClipboardImage.set(Uint8List.fromList(png));
   }
