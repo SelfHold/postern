@@ -9,6 +9,18 @@ kept in Shard may change between minor versions.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-22
+
+### Changed
+
+- **Header buttons in fixed groups**: the screens, Settings, and the window buttons, with a
+  separator between the groups.
+
+### Fixed
+
+- **Status bar**: the device, the Shard sync status and the version sit at the right edge, as
+  in Cellar, instead of in the middle of the bar.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added
@@ -127,7 +139,8 @@ First version (not published as a release).
 - **Linux packages**: deb, rpm and Arch, built with `make package-linux`; they depend on
   GTK 3 and FreeRDP 3.
 
-[Unreleased]: https://github.com/SelfHold/postern/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/SelfHold/postern/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/SelfHold/postern/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/SelfHold/postern/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SelfHold/postern/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/SelfHold/postern/compare/v0.1.0...v0.2.0

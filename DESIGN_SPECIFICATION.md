@@ -9,8 +9,10 @@ belongs here, not in the manifest.
 
 Postern is a **page app** (manifest § 4.1): header with nav links, canvas, footer.
 
-- There is no sign-in, so the header has no identity anchors; a settings icon button takes their
-  place.
+- Header groups (manifest § 5.1): no actions; screens (Hosts, Terminal, Files, Shard) | settings
+  (one icon button: there is no sign-in, so no identity anchors) | window buttons. The phone
+  header: the connection dot and the settings button, then (desktops) a separator and the
+  window buttons.
 - The window has no tray: closing hides the window at once, stops the core (closing every SSH and
   RDP session) and quits.
 - The Files section is a two-panel file manager: two equal panels, each showing this device or a

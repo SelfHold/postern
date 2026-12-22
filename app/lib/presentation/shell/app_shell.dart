@@ -190,8 +190,10 @@ final _headerGradient = LinearGradient(
   colors: [HmColors.tint(HmColors.accent, 0.04), HmColors.tint(HmColors.accent, 0)],
 );
 
-/// Desktop header: logo and nav links. There is no sign-in, so the
-/// identity anchors are hidden.
+/// Desktop header: the logo, then the button groups of manifest § 5.1 —
+/// screens (nav links), settings (one icon button: there is no sign-in, so
+/// no identity anchors) and the window buttons — with a separator between
+/// them. Postern has no header actions.
 class _Header extends StatelessWidget {
   const _Header({required this.section, required this.onGo});
 
@@ -210,24 +212,33 @@ class _Header extends StatelessWidget {
         children: [
           Text('Postern', style: HmText.logo),
           const Spacer(),
-          for (final s in Section.values) ...[
+          for (final (i, s) in Section.values.indexed) ...[
+            if (i > 0) const SizedBox(width: 6),
             ListenableBuilder(
               listenable: sessions,
-              builder: (context, _) => _NavLink(
-                label: s == Section.terminal && sessions.list.isNotEmpty ? '${s.label} · ${sessions.list.length}' : s.label,
-                active: section == s,
-                onTap: () => onGo(s),
-              ),
+              builder: (context, _) =>
+                  _NavLink(icon: s.icon, label: s.label, active: section == s, count: s == Section.terminal ? sessions.list.length : 0, onTap: () => onGo(s)),
             ),
-            const SizedBox(width: 12),
           ],
-          Container(width: 1, height: 18, margin: const EdgeInsets.symmetric(horizontal: 4), color: HmColors.border),
-          const SizedBox(width: 12),
+          const _HeaderSeparator(),
           const _SettingsButton(),
-          if (DesktopWindow.supported) ...[const SizedBox(width: 12), const _WindowButtons()],
+          if (DesktopWindow.supported) ...[const _HeaderSeparator(), const _WindowButtons()],
         ],
       ),
     ),
+  );
+}
+
+/// The 1 × 18 line between two groups of header buttons.
+class _HeaderSeparator extends StatelessWidget {
+  const _HeaderSeparator();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 1,
+    height: 18,
+    margin: const EdgeInsets.symmetric(horizontal: Hm.gapXxs),
+    color: HmColors.border,
   );
 }
 
@@ -306,12 +317,15 @@ class _WindowButtonState extends State<_WindowButton> {
   }
 }
 
+/// A header pictogram: the section's icon, its name in the tooltip.
 class _NavLink extends StatefulWidget {
-  const _NavLink({required this.label, required this.onTap, this.active = false});
+  const _NavLink({required this.icon, required this.label, required this.onTap, this.active = false, this.count = 0});
 
+  final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool active;
+  final int count; // a badge on the icon's corner
 
   @override
   State<_NavLink> createState() => _NavLinkState();
@@ -323,30 +337,59 @@ class _NavLinkState extends State<_NavLink> {
   @override
   Widget build(BuildContext context) {
     const base = HmColors.accent;
-    final alpha = (widget.active ? 0.08 : 0.0) + (_hot ? 0.10 : 0.0);
-    return Semantics(
-      button: true,
-      selected: widget.active,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hot = true),
-        onExit: (_) => setState(() => _hot = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: HmColors.tint(base, alpha),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: widget.active ? HmColors.tint(base, HmColors.ring) : Colors.transparent),
+    final lit = widget.active;
+    final alpha = (lit ? 0.08 : 0.0) + (_hot ? 0.10 : 0.0);
+    return Tooltip(
+      message: widget.label,
+      child: Semantics(
+        button: true,
+        selected: widget.active,
+        label: widget.label,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hot = true),
+          onExit: (_) => setState(() => _hot = false),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: 36,
+                  height: 30,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: HmColors.tint(base, alpha),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: lit ? HmColors.tint(base, HmColors.ring) : Colors.transparent),
+                  ),
+                  child: Icon(widget.icon, size: 18, color: lit || _hot ? base : HmColors.muted),
+                ),
+                if (widget.count > 0) Positioned(right: -8, top: -8, child: IgnorePointer(child: _Count(widget.count))),
+              ],
             ),
-            child: Text(widget.label.toUpperCase(), style: HmText.nav.copyWith(color: widget.active || _hot ? base : HmColors.muted)),
           ),
         ),
       ),
     );
   }
+}
+
+/// The number of open sessions on the Terminal pictogram.
+class _Count extends StatelessWidget {
+  const _Count(this.count);
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minWidth: 18),
+    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: HmColors.accent, borderRadius: BorderRadius.circular(9)),
+    child: Text(count > 99 ? '99+' : '$count', style: HmText.nav.copyWith(color: HmColors.bg, fontSize: 10)),
+  );
 }
 
 /// Phone header: logo and the live connection dot.
@@ -374,14 +417,15 @@ class _MobileHeader extends StatelessWidget {
           HmDot(ok: core.conn == Conn.ready, label: core.conn == Conn.ready ? tr('Online', 'В сети') : tr('Offline', 'Не в сети')),
           const SizedBox(width: 8),
           const _SettingsButton(),
-          if (DesktopWindow.supported) ...[const SizedBox(width: 8), const _WindowButtons()],
+          if (DesktopWindow.supported) ...[const _HeaderSeparator(), const _WindowButtons()],
         ],
       ),
     ),
   );
 }
 
-/// Desktop status bar: version and build, connection and env pills.
+/// Desktop status bar (24 px, like Cellar's): the core state on the left;
+/// the device, Shard sync (opens the Shard section) and version on the right.
 class _Footer extends StatelessWidget {
   const _Footer();
 
@@ -391,61 +435,73 @@ class _Footer extends StatelessWidget {
 
   Widget _build(BuildContext context) {
     final st = core.state;
-    final same = st == null || (st.coreVersion == AppConfig.version && st.coreBuild == AppConfig.buildId);
-    const dot = Opacity(opacity: 0.4, child: Text('  ·  '));
     final sync = core.sync;
+    final (text, color) = switch (core.conn) {
+      Conn.connecting => (tr('Starting…', 'Запуск…'), HmColors.warning),
+      Conn.failed => (core.error ?? tr('No connection to the core', 'Нет связи с ядром'), HmColors.error),
+      Conn.ready => (tr('Core', 'Ядро'), HmColors.ok),
+    };
+    final (syncText, syncColor) = switch (sync.phase) {
+      SyncState_Phase.SYNCED => (tr('Shard: synced', 'Shard: синхронизировано'), HmColors.ok),
+      SyncState_Phase.PAIRING => (tr('Shard: confirm ${sync.pairingCode}', 'Shard: подтвердите ${sync.pairingCode}'), HmColors.warning),
+      SyncState_Phase.OFFLINE => (tr('Shard: offline', 'Shard: нет хранилища'), HmColors.warning),
+      SyncState_Phase.LOCKED => (tr('Shard: locked', 'Shard: заблокирован'), HmColors.warning),
+      SyncState_Phase.NOT_RUNNING => (tr('Shard: not running', 'Shard: не запущен'), HmColors.muted),
+      SyncState_Phase.NO_VAULT => (tr('Shard: not set up', 'Shard: не настроен'), HmColors.muted),
+      SyncState_Phase.ERROR => (tr('Shard: error', 'Shard: ошибка'), HmColors.error),
+      _ => (tr('Standalone', 'Автономно'), HmColors.muted),
+    };
+    final differs = st != null && core.conn == Conn.ready && (st.coreVersion != AppConfig.version || st.coreBuild != AppConfig.buildId)
+        ? tr('Core ${st.coreVersion} ${st.coreBuild} differs from the app', 'Ядро ${st.coreVersion} ${st.coreBuild} не совпадает с приложением')
+        : null;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 14),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: [HmColors.tint(HmColors.accent, 0.04), HmColors.tint(HmColors.accent, 0)],
-        ),
-        border: const Border(top: BorderSide(color: HmColors.border)),
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: const BoxDecoration(
+        color: HmColors.surface,
+        border: Border(top: BorderSide(color: HmColors.border)),
       ),
-      child: DefaultTextStyle(
-        style: HmText.footer,
-        child: Row(
-          children: [
-            Text('POSTERN V${AppConfig.version}'),
-            dot,
-            Text('BUILD ${AppConfig.shortSha}'.toUpperCase()),
-            if (st != null) ...[
-              dot,
-              Text(
-                'CORE ${st.coreVersion} ${st.coreBuild}${same ? '' : tr(' — differs from the app', ' — не совпадает с приложением')}'.toUpperCase(),
-                style: same ? null : const TextStyle(color: HmColors.warning),
-              ),
-            ],
-            const Spacer(),
-            HmPill(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  HmDot(ok: core.conn == Conn.ready),
-                  const SizedBox(width: 6),
-                  Text((core.conn == Conn.ready ? tr('core online', 'ядро в сети') : tr('core offline', 'ядро не в сети')).toUpperCase()),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            HmPill(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Off is a choice, not a failure: no dot then.
-                  if (sync.enabled) ...[HmDot(ok: sync.phase == SyncState_Phase.SYNCED), const SizedBox(width: 6)],
-                  Text(syncLabel(sync).toUpperCase()),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            HmPill(tone: HmTone.accent, child: Text('ENV: ${AppConfig.env}'.toUpperCase())),
-            const Spacer(),
-            if (sync.deviceName.isNotEmpty) Text(sync.deviceName.toUpperCase()),
+      child: Row(
+        children: [
+          Icon(Icons.circle, size: 8, color: color),
+          const SizedBox(width: 6),
+          // Not flex: a Flexible here would take half the free space from the
+          // Expanded below and leave the right-hand texts mid-bar.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4),
+            child: Text(text, style: HmText.footer, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          if (core.conn == Conn.failed) ...[
+            const SizedBox(width: 8),
+            HmButton(tr('Retry', 'Повторить'), small: true, variant: HmVariant.neutral, onPressed: core.connect),
           ],
-        ),
+          // The only flex child: fills the bar, right-aligned.
+          Expanded(
+            child: Text(sync.deviceName, style: HmText.footer, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right),
+          ),
+          const SizedBox(width: 16),
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: () => AppShell.go(context, Section.sync),
+              child: Row(
+                children: [
+                  Icon(Icons.cloud_outlined, size: 12, color: syncColor),
+                  const SizedBox(width: 6),
+                  Text(syncText, style: HmText.footer.copyWith(color: syncColor)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          if (differs == null)
+            Text('Postern ${AppConfig.version}', style: HmText.footer)
+          else
+            Tooltip(
+              message: differs,
+              child: Text('Postern ${AppConfig.version}${tr(' · core differs', ' · ядро другое')}', style: HmText.footer.copyWith(color: HmColors.warning)),
+            ),
+        ],
       ),
     );
   }

@@ -28,7 +28,7 @@ import (
 
 // Set at build time (-ldflags -X).
 var (
-	Version = "0.4.0"
+	Version = "0.4.1"
 	Build   = "dev"
 )
 
