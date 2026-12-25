@@ -17,6 +17,9 @@ int pst_set_gateway(pst_session* s, const char* host, uint32_t port, int bypass_
                     const char* user, const char* domain, const char* password);
 // pst_add_drive shares a folder of this device as a drive of the session.
 int pst_add_drive(pst_session* s, const char* name, const char* path);
+// pst_set_audio plays the session's sound here and records this device's
+// microphone into it (PulseAudio, else ALSA).
+int pst_set_audio(pst_session* s, int playback, int capture);
 int pst_connect(pst_session* s);
 // pst_wait waits for network data, the wake event or the timeout (ms).
 int pst_wait(pst_session* s, uint32_t timeout_ms);

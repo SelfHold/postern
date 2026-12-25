@@ -39,6 +39,20 @@ service Core {
   // when the server changes the size, and `closed` at the end.
   rpc Desktop(stream DesktopIn) returns (stream DesktopOut);
 
+  // --- virtual machines (RDP hosts with a QEMU VM on this device) ------
+  // A VM's settings are this device's own, never synced. QEMU forwards
+  // 127.0.0.1 at the host's port to the guest's RDP port, so Desktop
+  // connects to it like to any RDP host.
+  rpc ListVms(Empty) returns (VmList);
+  // SaveVm sets the VM of an RDP host whose address is 127.0.0.1.
+  rpc SaveVm(Vm) returns (Vm);
+  // RemoveVm forgets the VM (not its disk); it must be stopped.
+  rpc RemoveVm(HostRef) returns (Empty);
+  rpc PowerVm(PowerRequest) returns (Vm);
+  // WaitVm returns once the guest's RDP server answers; it fails when the
+  // VM stops. The call's deadline bounds the wait.
+  rpc WaitVm(HostRef) returns (Vm);
+
   // --- files (side "" = this device, otherwise a host id) -------------
   rpc ListDir(DirRequest) returns (DirListing);
   rpc MakeDir(PathRequest) returns (Empty);
@@ -101,6 +115,7 @@ message Event {
     KIND_UNSPECIFIED = 0;
     HOSTS = 1;
     SYNC = 2;
+    VMS = 3; // a VM was changed or its state changed
   }
   Kind kind = 1;
   string message = 2;
@@ -137,6 +152,8 @@ message Host {
   repeated string tags = 16;
   string jump_id = 17;     // connect through this host ("" = direct)
   RdpGateway gateway = 19; // RDP: through a Remote Desktop Gateway (unset = direct)
+  bool sound_off = 20;     // RDP: no sound from the remote desktop (it plays here by default)
+  bool microphone = 21;    // RDP: this device's microphone records into the remote desktop
 }
 
 message RdpGateway {
@@ -272,6 +289,56 @@ message Rect {
   uint32 width = 3;
   uint32 height = 4;
   bytes pixels = 5;
+}
+
+message VmConfig {
+  string disk = 1;         // absolute path; .qcow2 or raw
+  uint32 memory_mib = 2;   // 0 = 4096
+  uint32 cpus = 3;         // 0 = 2
+  bool window = 4;         // QEMU's own window (to type a disk passphrase)
+  bool share = 5;          // the host's exchange folder in the guest (9p, tag "postern")
+  bool bios = 6;           // SeaBIOS instead of UEFI
+  string uefi_vars = 7;    // UEFI variable store ("" = Postern's copy)
+  uint32 guest_port = 8;   // the guest's RDP port, 0 = 3389
+  string extra_args = 9;   // more QEMU arguments, split at spaces
+  // The disk passphrase Postern types at GRUB's prompt (over the VM's
+  // serial console), kept sealed with Shard's app key. Write-only: SaveVm
+  // with it unset keeps the one there is, "" removes it; it is never
+  // returned.
+  optional string disk_passphrase = 10;
+  bool disk_passphrase_set = 11; // read-only: there is one
+}
+
+message Vm {
+  string host_id = 1;
+  VmConfig config = 2;
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    STOPPED = 1;
+    RUNNING = 2;
+    PAUSED = 3;
+    STOPPING = 4;  // shutting down
+  }
+  State state = 3;
+  string error = 4; // the last start or restart that failed
+}
+
+message VmList {
+  repeated Vm vms = 1;
+  // Why VMs cannot run on this device ("" = they can).
+  string unavailable = 2;
+}
+
+message PowerRequest {
+  string host_id = 1;
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    START = 1;
+    STOP = 2;        // ACPI shutdown, like the power button
+    RESTART = 3;     // shut down, then start again
+    FORCE_STOP = 4;  // end QEMU at once
+  }
+  Action action = 2;
 }
 
 message Entry {

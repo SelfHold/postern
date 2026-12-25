@@ -68,7 +68,7 @@ func (s *Service) ImportRdpFile(_ context.Context, in *pb.RdpFile) (*pb.RdpImpor
 		name = fs.Host
 	}
 	h := &pb.Host{Protocol: pb.Host_RDP, Name: name, Address: fs.Host, Port: uint32(fs.Port), User: fs.User,
-		Auth: pb.Host_PASSWORD}
+		Auth: pb.Host_PASSWORD, SoundOff: !fs.Sound, Microphone: fs.Microphone}
 	if g := fs.Gateway; g != nil {
 		addr := g.Host
 		if g.Port != 0 {
@@ -82,7 +82,7 @@ func (s *Service) ImportRdpFile(_ context.Context, in *pb.RdpFile) (*pb.RdpImpor
 // rdpOptions is what a session of h needs.
 func rdpOptions(h hosts.Host, width, height int) rdpc.Options {
 	o := rdpc.Options{Host: h.Address, Port: h.Port, User: h.User, Password: h.Password,
-		Width: width, Height: height, Trusted: h.HostKeys}
+		Width: width, Height: height, Trusted: h.HostKeys, Sound: !h.SoundOff, Microphone: h.Microphone}
 	if g := h.Gateway; g != nil {
 		host, port := rdpc.SplitAddr(g.Address)
 		o.Gateway = &rdpc.Gateway{Host: host, Port: port, BypassLocal: g.BypassLocal,

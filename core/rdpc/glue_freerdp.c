@@ -34,6 +34,10 @@ typedef struct {
 	size_t clipLen;
 	UINT32 clipFormat;
 	UINT32 requested; // the format asked of the server last
+
+	// The desktop size Go was last told: the graphics pipeline can resize
+	// the desktop (ResetGraphics) without DesktopResize.
+	UINT32 width, height;
 } pstContext;
 
 #define CF_UNICODETEXT_ID 13
@@ -64,6 +68,12 @@ static BOOL pst_end_paint(rdpContext* c) {
 	HGDI_WND w = gdi->primary->hdc->hwnd;
 	if (!w->invalid || w->invalid->null)
 		return TRUE;
+	pstContext* pc = (pstContext*)c;
+	if (pc->width != gdi->width || pc->height != gdi->height) {
+		pc->width = gdi->width;
+		pc->height = gdi->height;
+		pstResize(handle_of(c), (char*)gdi->primary_buffer, gdi->stride, gdi->width, gdi->height);
+	}
 	for (INT32 i = 0; i < w->ninvalid; i++) {
 		HGDI_RGN r = &w->cinvalid[i];
 		pstPaint(handle_of(c), (char*)gdi->primary_buffer, gdi->stride, gdi->width, gdi->height, r->x, r->y, r->w,
@@ -80,6 +90,8 @@ static BOOL pst_desktop_resize(rdpContext* c) {
 	if (!gdi || !gdi_resize(gdi, freerdp_settings_get_uint32(s, FreeRDP_DesktopWidth),
 	                        freerdp_settings_get_uint32(s, FreeRDP_DesktopHeight)))
 		return FALSE;
+	((pstContext*)c)->width = gdi->width;
+	((pstContext*)c)->height = gdi->height;
 	pstResize(handle_of(c), (char*)gdi->primary_buffer, gdi->stride, gdi->width, gdi->height);
 	return TRUE;
 }
@@ -191,6 +203,9 @@ static UINT clip_server_data_response(CliprdrClientContext* cl, const CLIPRDR_FO
 
 static void pst_channel_connected(void* context, const ChannelConnectedEventArgs* e) {
 	pstContext* pc = (pstContext*)context;
+	// FreeRDP's own handling: the graphics pipeline (rdpgfx) draws into
+	// the GDI like bitmap updates do.
+	freerdp_client_OnChannelConnectedEventHandler(context, e);
 	if (strcmp(e->name, CLIPRDR_SVC_CHANNEL_NAME) != 0)
 		return;
 	CliprdrClientContext* cl = (CliprdrClientContext*)e->pInterface;
@@ -206,6 +221,7 @@ static void pst_channel_connected(void* context, const ChannelConnectedEventArgs
 
 static void pst_channel_disconnected(void* context, const ChannelDisconnectedEventArgs* e) {
 	pstContext* pc = (pstContext*)context;
+	freerdp_client_OnChannelDisconnectedEventHandler(context, e);
 	if (strcmp(e->name, CLIPRDR_SVC_CHANNEL_NAME) == 0) {
 		if (pc->cliprdr)
 			pc->cliprdr->custom = NULL;
@@ -250,6 +266,8 @@ static BOOL pst_post_connect(freerdp* instance) {
 	c->update->EndPaint = pst_end_paint;
 	c->update->DesktopResize = pst_desktop_resize;
 	rdpGdi* gdi = c->gdi;
+	((pstContext*)c)->width = gdi->width;
+	((pstContext*)c)->height = gdi->height;
 	pstResize(handle_of(c), (char*)gdi->primary_buffer, gdi->stride, gdi->width, gdi->height);
 	return TRUE;
 }
@@ -290,8 +308,14 @@ static BOOL pst_client_new(freerdp* instance, rdpContext* context) {
 pst_session* pst_new(uintptr_t handle) {
 	static int quiet;
 	if (!quiet) {
-		// FreeRDP logs to stdout; keep only its errors.
-		WLog_SetLogLevel(WLog_GetRoot(), WLOG_ERROR);
+		// FreeRDP logs some errors with a backtrace, and in the app that
+		// crashes: libgcc's unwinder then calls the _Unwind_GetIP that
+		// Flutter's engine brings, which does not fit it (SIGSEGV). So only
+		// fatal messages, unless WLOG_LEVEL asks for more (outside the app:
+		// tests, debugging). Why a session failed comes from
+		// freerdp_get_last_error, not the log.
+		if (!getenv("WLOG_LEVEL"))
+			WLog_SetLogLevel(WLog_GetRoot(), WLOG_FATAL);
 		quiet = 1;
 	}
 	RDP_CLIENT_ENTRY_POINTS ep;
@@ -328,8 +352,9 @@ int pst_configure(pst_session* s, const char* host, uint32_t port, const char* u
 	       freerdp_settings_set_uint32(st, FreeRDP_DesktopHeight, height) &&
 	       freerdp_settings_set_uint32(st, FreeRDP_ColorDepth, 32) &&
 	       freerdp_settings_set_bool(st, FreeRDP_SoftwareGdi, TRUE) &&
-	       // Plain bitmap updates: no dynamic channels to load.
-	       freerdp_settings_set_bool(st, FreeRDP_SupportGraphicsPipeline, FALSE) &&
+	       // The graphics pipeline (a dynamic channel): GNOME Remote Desktop
+	       // draws only through it; Windows uses it too when offered.
+	       freerdp_settings_set_bool(st, FreeRDP_SupportGraphicsPipeline, TRUE) &&
 	       freerdp_settings_set_bool(st, FreeRDP_SupportDisplayControl, FALSE) &&
 	       freerdp_settings_set_bool(st, FreeRDP_DeviceRedirection, FALSE) &&
 	       freerdp_settings_set_bool(st, FreeRDP_RedirectClipboard, TRUE) &&
@@ -362,6 +387,17 @@ int pst_add_drive(pst_session* s, const char* name, const char* path) {
 	const char* params[] = {"drive", name, path};
 	return freerdp_client_add_device_channel(st, 3, params) &&
 	               freerdp_settings_set_bool(st, FreeRDP_DeviceRedirection, TRUE)
+	           ? 1
+	           : 0;
+}
+
+// FreeRDP's own channels do the work: with these settings its
+// load_addins adds rdpsnd (and rdpdr, which Windows wants for sound) and
+// audin, and they pick the first audio backend that opens (pulse, alsa).
+int pst_set_audio(pst_session* s, int playback, int capture) {
+	rdpSettings* st = s->ctx->settings;
+	return freerdp_settings_set_bool(st, FreeRDP_AudioPlayback, playback ? TRUE : FALSE) &&
+	               freerdp_settings_set_bool(st, FreeRDP_AudioCapture, capture ? TRUE : FALSE)
 	           ? 1
 	           : 0;
 }

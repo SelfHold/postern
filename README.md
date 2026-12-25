@@ -3,7 +3,7 @@
 An SSH terminal, a remote desktop (RDP) client and a two-panel file manager in the spirit
 of Midnight Commander, for Linux (Android later). Postern was formerly called SSH Manager.
 
-**Status:** a personal project at an early stage (0.4.1). It works for daily use on Linux,
+**Status:** a personal project at an early stage (0.5.0). It works for daily use on Linux,
 but expect rough edges and breaking changes. There are no releases yet: build it from
 source.
 
@@ -25,11 +25,29 @@ that work on their own and can optionally sync through
   (`~/.local/share/selfhold/postern/rdp-files/<host id>`), shared into its sessions as
   the drive `\\tsclient\Postern`. In Files, pick the RDP host as a panel to copy to and
   from it; nothing else of this device is shared with the server. Login by user (`DOMAIN\user` or
-  `user@domain`) and password, directly or through a **Remote Desktop Gateway**.
-  **Import .rdp** reads a file saved by mstsc (address, user, gateway); what it asks for
-  that Postern does not do yet (device redirection, sound, RemoteApp, ...) is listed and
+  `user@domain`) and password, directly or through a **Remote Desktop Gateway**. The
+  server's **sound** plays on this device, and the host can let the session use this device's
+  **microphone** (off by default); both go through PulseAudio (PipeWire's too) or ALSA.
+  **Import .rdp** reads a file saved by mstsc (address, user, gateway, sound, microphone); what it asks for
+  that Postern does not do yet (device redirection, RemoteApp, ...) is listed and
   left out. RDP hosts are stored like the others: locally, or in Shard's shared server
   list.
+- **Virtual machines** (Linux, QEMU with KVM): an RDP host on `127.0.0.1` can have a VM on
+  this device behind it. Postern starts it, shuts it down through ACPI, restarts or
+  force-stops it from the host list, and connecting to a stopped VM starts it and waits until
+  its desktop answers. QEMU forwards the host's port to the guest's RDP port (3389: in a
+  GNOME guest, turn on Settings > System > Remote Desktop > Remote Login). The host's
+  exchange folder can be shared into the guest:
+  `mount -t 9p -o trans=virtio,version=9p2000.L postern /mnt/postern`. An encrypted disk's
+  passphrase can be kept on the VM, sealed with Shard's app key (so it needs Shard sync on and
+  Shard unlocked): Postern starts the VM paused, attaches to its serial console and types the
+  passphrase at GRUB's prompt. In the guest, GRUB must read the serial line too:
+  `GRUB_TERMINAL_INPUT="console serial"` and
+  `GRUB_SERIAL_COMMAND="serial --unit=0 --speed=115200"` in `/etc/default/grub`, then
+  `grub-mkconfig -o /boot/grub/grub.cfg`. Without it, show QEMU's window and type the
+  passphrase there. QEMU runs on its own, so a VM keeps
+  running when Postern closes. The VM's settings are this device's own (`vms.json` in the
+  config dir), never synced.
 - **Host-key trust**: the server's key is shown with its SHA256 fingerprint on the first
   connection and must be confirmed. A changed key is reported as such and is never
   replaced without an explicit action.
@@ -88,7 +106,7 @@ Windows is not a target.
 
 - A **Go core** (`core/`) does SSH, RDP, SFTP, transfers and sync:
   `hosts` (list and deterministic merge), `sshc` (SSH, host keys), `rdpc` (RDP through
-  libfreerdp 3, certificates, .rdp files), `fsys` (local and SFTP trees, transfers), `shard` (Connector client, sync), `rpc` (the gRPC API), `embed`
+  libfreerdp 3, certificates, .rdp files), `fsys` (local and SFTP trees, transfers), `vm` (local QEMU VMs), `shard` (Connector client, sync), `rpc` (the gRPC API), `embed`
   (runs the core inside the app).
 - A **Flutter app** (`app/`) draws the UI and holds no logic of its own: dark theme only,
   colours and type from the design tokens only.
@@ -193,7 +211,7 @@ What's missing:
 
 ## Not supported yet
 
-- RDP: copying files through the clipboard (use the exchange folder), sound, sharing
+- RDP: copying files through the clipboard (use the exchange folder), sharing
   other folders and devices, RemoteApp, several monitors, the server's mouse pointer
   shape (the local one is shown), resizing the desktop with the window (it is fitted
   instead; reconnect for a new size), smart-card and Microsoft Entra sign-in. The

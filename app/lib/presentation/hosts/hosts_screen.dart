@@ -12,11 +12,14 @@ import '../files/files_screen.dart';
 import '../shell/app_shell.dart';
 import 'host_editor.dart';
 import 'trust.dart';
+import 'vm.dart';
 
 /// Opens a terminal to [h], or its desktop for an RDP host (after the
-/// host key or certificate check).
+/// host key or certificate check). A host with a VM on this device gets
+/// it started first.
 Future<void> openSession(BuildContext context, Host h) async {
-  if (!await ensureTrusted(context, h)) return;
+  if (!await ensureVmReady(context, h)) return;
+  if (!context.mounted || !await ensureTrusted(context, h)) return;
   sessions.open(core.host(h.id) ?? h);
   if (context.mounted) AppShell.go(context, Section.terminal);
 }
@@ -161,6 +164,20 @@ class _HostsScreenState extends State<HostsScreen> {
                         : HmBadge(isRdp(h) ? tr('certificate trusted', 'сертификат доверен') : tr('trusted', 'доверен'), tone: HmTone.ok),
                   ),
                 ),
+                // The VM's state, right before the power buttons; only when some host has a VM.
+                if (core.hosts.any((h) => core.vm(h.id) != null))
+                  HmColumn(
+                    label: tr('VM', 'ВМ'),
+                    width: 150,
+                    cardIf: (h) => core.vm(h.id) != null,
+                    cell: (h) => Align(
+                      alignment: Alignment.centerRight,
+                      child: switch (core.vm(h.id)) {
+                        final v? => vmBadge(v),
+                        null => const SizedBox(),
+                      },
+                    ),
+                  ),
               ],
               actions: (h) => [
                 if (isRdp(h))
@@ -172,6 +189,7 @@ class _HostsScreenState extends State<HostsScreen> {
                   )
                 else
                   HmActionButton(icon: Icons.terminal, label: tr('Terminal', 'Терминал'), kind: HmAction.success, onPressed: () => openSession(context, h)),
+                if (core.vm(h.id) case final v?) ...vmActions(context, h, v),
                 HmActionButton(
                   icon: Icons.folder_copy_outlined,
                   // An RDP host's exchange folder is the drive "Postern" in its sessions.

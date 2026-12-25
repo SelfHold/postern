@@ -120,6 +120,49 @@ class CoreClient extends $grpc.Client {
     return $createStreamingCall(_$desktop, request, options: options);
   }
 
+  /// --- virtual machines (RDP hosts with a QEMU VM on this device) ------
+  /// A VM's settings are this device's own, never synced. QEMU forwards
+  /// 127.0.0.1 at the host's port to the guest's RDP port, so Desktop
+  /// connects to it like to any RDP host.
+  $grpc.ResponseFuture<$0.VmList> listVms(
+    $0.Empty request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$listVms, request, options: options);
+  }
+
+  /// SaveVm sets the VM of an RDP host whose address is 127.0.0.1.
+  $grpc.ResponseFuture<$0.Vm> saveVm(
+    $0.Vm request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$saveVm, request, options: options);
+  }
+
+  /// RemoveVm forgets the VM (not its disk); it must be stopped.
+  $grpc.ResponseFuture<$0.Empty> removeVm(
+    $0.HostRef request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$removeVm, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.Vm> powerVm(
+    $0.PowerRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$powerVm, request, options: options);
+  }
+
+  /// WaitVm returns once the guest's RDP server answers; it fails when the
+  /// VM stops. The call's deadline bounds the wait.
+  $grpc.ResponseFuture<$0.Vm> waitVm(
+    $0.HostRef request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$waitVm, request, options: options);
+  }
+
   /// --- files (side "" = this device, otherwise a host id) -------------
   $grpc.ResponseFuture<$0.DirListing> listDir(
     $0.DirRequest request, {
@@ -245,6 +288,26 @@ class CoreClient extends $grpc.Client {
       '/selfhold.postern.v1.Core/Desktop',
       ($0.DesktopIn value) => value.writeToBuffer(),
       $0.DesktopOut.fromBuffer);
+  static final _$listVms = $grpc.ClientMethod<$0.Empty, $0.VmList>(
+      '/selfhold.postern.v1.Core/ListVms',
+      ($0.Empty value) => value.writeToBuffer(),
+      $0.VmList.fromBuffer);
+  static final _$saveVm = $grpc.ClientMethod<$0.Vm, $0.Vm>(
+      '/selfhold.postern.v1.Core/SaveVm',
+      ($0.Vm value) => value.writeToBuffer(),
+      $0.Vm.fromBuffer);
+  static final _$removeVm = $grpc.ClientMethod<$0.HostRef, $0.Empty>(
+      '/selfhold.postern.v1.Core/RemoveVm',
+      ($0.HostRef value) => value.writeToBuffer(),
+      $0.Empty.fromBuffer);
+  static final _$powerVm = $grpc.ClientMethod<$0.PowerRequest, $0.Vm>(
+      '/selfhold.postern.v1.Core/PowerVm',
+      ($0.PowerRequest value) => value.writeToBuffer(),
+      $0.Vm.fromBuffer);
+  static final _$waitVm = $grpc.ClientMethod<$0.HostRef, $0.Vm>(
+      '/selfhold.postern.v1.Core/WaitVm',
+      ($0.HostRef value) => value.writeToBuffer(),
+      $0.Vm.fromBuffer);
   static final _$listDir = $grpc.ClientMethod<$0.DirRequest, $0.DirListing>(
       '/selfhold.postern.v1.Core/ListDir',
       ($0.DirRequest value) => value.writeToBuffer(),
@@ -363,6 +426,41 @@ abstract class CoreServiceBase extends $grpc.Service {
         true,
         ($core.List<$core.int> value) => $0.DesktopIn.fromBuffer(value),
         ($0.DesktopOut value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.Empty, $0.VmList>(
+        'ListVms',
+        listVms_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.Empty.fromBuffer(value),
+        ($0.VmList value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.Vm, $0.Vm>(
+        'SaveVm',
+        saveVm_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.Vm.fromBuffer(value),
+        ($0.Vm value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.HostRef, $0.Empty>(
+        'RemoveVm',
+        removeVm_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.HostRef.fromBuffer(value),
+        ($0.Empty value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.PowerRequest, $0.Vm>(
+        'PowerVm',
+        powerVm_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.PowerRequest.fromBuffer(value),
+        ($0.Vm value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.HostRef, $0.Vm>(
+        'WaitVm',
+        waitVm_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.HostRef.fromBuffer(value),
+        ($0.Vm value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.DirRequest, $0.DirListing>(
         'ListDir',
         listDir_Pre,
@@ -501,6 +599,41 @@ abstract class CoreServiceBase extends $grpc.Service {
 
   $async.Stream<$0.DesktopOut> desktop(
       $grpc.ServiceCall call, $async.Stream<$0.DesktopIn> request);
+
+  $async.Future<$0.VmList> listVms_Pre(
+      $grpc.ServiceCall $call, $async.Future<$0.Empty> $request) async {
+    return listVms($call, await $request);
+  }
+
+  $async.Future<$0.VmList> listVms($grpc.ServiceCall call, $0.Empty request);
+
+  $async.Future<$0.Vm> saveVm_Pre(
+      $grpc.ServiceCall $call, $async.Future<$0.Vm> $request) async {
+    return saveVm($call, await $request);
+  }
+
+  $async.Future<$0.Vm> saveVm($grpc.ServiceCall call, $0.Vm request);
+
+  $async.Future<$0.Empty> removeVm_Pre(
+      $grpc.ServiceCall $call, $async.Future<$0.HostRef> $request) async {
+    return removeVm($call, await $request);
+  }
+
+  $async.Future<$0.Empty> removeVm($grpc.ServiceCall call, $0.HostRef request);
+
+  $async.Future<$0.Vm> powerVm_Pre(
+      $grpc.ServiceCall $call, $async.Future<$0.PowerRequest> $request) async {
+    return powerVm($call, await $request);
+  }
+
+  $async.Future<$0.Vm> powerVm($grpc.ServiceCall call, $0.PowerRequest request);
+
+  $async.Future<$0.Vm> waitVm_Pre(
+      $grpc.ServiceCall $call, $async.Future<$0.HostRef> $request) async {
+    return waitVm($call, await $request);
+  }
+
+  $async.Future<$0.Vm> waitVm($grpc.ServiceCall call, $0.HostRef request);
 
   $async.Future<$0.DirListing> listDir_Pre(
       $grpc.ServiceCall $call, $async.Future<$0.DirRequest> $request) async {

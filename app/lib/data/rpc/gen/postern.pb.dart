@@ -411,6 +411,8 @@ class Host extends $pb.GeneratedMessage {
     $core.String? jumpId,
     Host_Protocol? protocol,
     RdpGateway? gateway,
+    $core.bool? soundOff,
+    $core.bool? microphone,
   }) {
     final result = Host._();
     if (id != null) result.id = id;
@@ -432,6 +434,8 @@ class Host extends $pb.GeneratedMessage {
     if (jumpId != null) result.jumpId = jumpId;
     if (protocol != null) result.protocol = protocol;
     if (gateway != null) result.gateway = gateway;
+    if (soundOff != null) result.soundOff = soundOff;
+    if (microphone != null) result.microphone = microphone;
     return result;
   }
 
@@ -471,6 +475,8 @@ class Host extends $pb.GeneratedMessage {
         enumValues: Host_Protocol.values)
     ..aOM<RdpGateway>(19, _omitFieldNames ? '' : 'gateway',
         subBuilder: RdpGateway.$_createMessage)
+    ..aOB(20, _omitFieldNames ? '' : 'soundOff')
+    ..aOB(21, _omitFieldNames ? '' : 'microphone')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -653,6 +659,24 @@ class Host extends $pb.GeneratedMessage {
   void clearGateway() => $_clearField(19);
   @$pb.TagNumber(19)
   RdpGateway ensureGateway() => $_ensure(18);
+
+  @$pb.TagNumber(20)
+  $core.bool get soundOff => $_getBF(19);
+  @$pb.TagNumber(20)
+  set soundOff($core.bool value) => $_setBool(19, value);
+  @$pb.TagNumber(20)
+  $core.bool hasSoundOff() => $_has(19);
+  @$pb.TagNumber(20)
+  void clearSoundOff() => $_clearField(20);
+
+  @$pb.TagNumber(21)
+  $core.bool get microphone => $_getBF(20);
+  @$pb.TagNumber(21)
+  set microphone($core.bool value) => $_setBool(20, value);
+  @$pb.TagNumber(21)
+  $core.bool hasMicrophone() => $_has(20);
+  @$pb.TagNumber(21)
+  void clearMicrophone() => $_clearField(21);
 }
 
 class RdpGateway extends $pb.GeneratedMessage {
@@ -2346,6 +2370,416 @@ class Rect extends $pb.GeneratedMessage {
   $core.bool hasPixels() => $_has(4);
   @$pb.TagNumber(5)
   void clearPixels() => $_clearField(5);
+}
+
+class VmConfig extends $pb.GeneratedMessage {
+  factory VmConfig({
+    $core.String? disk,
+    $core.int? memoryMib,
+    $core.int? cpus,
+    $core.bool? window,
+    $core.bool? share,
+    $core.bool? bios,
+    $core.String? uefiVars,
+    $core.int? guestPort,
+    $core.String? extraArgs,
+    $core.String? diskPassphrase,
+    $core.bool? diskPassphraseSet,
+  }) {
+    final result = VmConfig._();
+    if (disk != null) result.disk = disk;
+    if (memoryMib != null) result.memoryMib = memoryMib;
+    if (cpus != null) result.cpus = cpus;
+    if (window != null) result.window = window;
+    if (share != null) result.share = share;
+    if (bios != null) result.bios = bios;
+    if (uefiVars != null) result.uefiVars = uefiVars;
+    if (guestPort != null) result.guestPort = guestPort;
+    if (extraArgs != null) result.extraArgs = extraArgs;
+    if (diskPassphrase != null) result.diskPassphrase = diskPassphrase;
+    if (diskPassphraseSet != null) result.diskPassphraseSet = diskPassphraseSet;
+    return result;
+  }
+
+  VmConfig._();
+
+  factory VmConfig.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      VmConfig()..mergeFromBuffer(data, registry);
+  factory VmConfig.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      VmConfig()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'VmConfig',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: VmConfig.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'disk')
+    ..aI(2, _omitFieldNames ? '' : 'memoryMib', fieldType: $pb.PbFieldType.OU3)
+    ..aI(3, _omitFieldNames ? '' : 'cpus', fieldType: $pb.PbFieldType.OU3)
+    ..aOB(4, _omitFieldNames ? '' : 'window')
+    ..aOB(5, _omitFieldNames ? '' : 'share')
+    ..aOB(6, _omitFieldNames ? '' : 'bios')
+    ..aOS(7, _omitFieldNames ? '' : 'uefiVars')
+    ..aI(8, _omitFieldNames ? '' : 'guestPort', fieldType: $pb.PbFieldType.OU3)
+    ..aOS(9, _omitFieldNames ? '' : 'extraArgs')
+    ..aOS(10, _omitFieldNames ? '' : 'diskPassphrase')
+    ..aOB(11, _omitFieldNames ? '' : 'diskPassphraseSet')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  VmConfig clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  VmConfig copyWith(void Function(VmConfig) updates) =>
+      super.copyWith((message) => updates(message as VmConfig)) as VmConfig;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use VmConfig() / VmConfig.new instead')
+  static VmConfig create() => VmConfig._();
+  static $pb.GeneratedMessage $_createMessage() => VmConfig._();
+  @$core.override
+  VmConfig createEmptyInstance() => VmConfig._();
+  @$core.pragma('dart2js:noInline')
+  static VmConfig getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<VmConfig>(VmConfig.$_createMessage);
+  static VmConfig? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get disk => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set disk($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasDisk() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearDisk() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get memoryMib => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set memoryMib($core.int value) => $_setUnsignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMemoryMib() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMemoryMib() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get cpus => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set cpus($core.int value) => $_setUnsignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasCpus() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearCpus() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.bool get window => $_getBF(3);
+  @$pb.TagNumber(4)
+  set window($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasWindow() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearWindow() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.bool get share => $_getBF(4);
+  @$pb.TagNumber(5)
+  set share($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasShare() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearShare() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get bios => $_getBF(5);
+  @$pb.TagNumber(6)
+  set bios($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasBios() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearBios() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get uefiVars => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set uefiVars($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasUefiVars() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearUefiVars() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.int get guestPort => $_getIZ(7);
+  @$pb.TagNumber(8)
+  set guestPort($core.int value) => $_setUnsignedInt32(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasGuestPort() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearGuestPort() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.String get extraArgs => $_getSZ(8);
+  @$pb.TagNumber(9)
+  set extraArgs($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasExtraArgs() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearExtraArgs() => $_clearField(9);
+
+  /// The disk passphrase Postern types at GRUB's prompt (over the VM's
+  /// serial console), kept sealed with Shard's app key. Write-only: SaveVm
+  /// with it unset keeps the one there is, "" removes it; it is never
+  /// returned.
+  @$pb.TagNumber(10)
+  $core.String get diskPassphrase => $_getSZ(9);
+  @$pb.TagNumber(10)
+  set diskPassphrase($core.String value) => $_setString(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasDiskPassphrase() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearDiskPassphrase() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.bool get diskPassphraseSet => $_getBF(10);
+  @$pb.TagNumber(11)
+  set diskPassphraseSet($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasDiskPassphraseSet() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearDiskPassphraseSet() => $_clearField(11);
+}
+
+class Vm extends $pb.GeneratedMessage {
+  factory Vm({
+    $core.String? hostId,
+    VmConfig? config,
+    Vm_State? state,
+    $core.String? error,
+  }) {
+    final result = Vm._();
+    if (hostId != null) result.hostId = hostId;
+    if (config != null) result.config = config;
+    if (state != null) result.state = state;
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  Vm._();
+
+  factory Vm.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Vm()..mergeFromBuffer(data, registry);
+  factory Vm.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Vm()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Vm',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: Vm.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'hostId')
+    ..aOM<VmConfig>(2, _omitFieldNames ? '' : 'config',
+        subBuilder: VmConfig.$_createMessage)
+    ..aE<Vm_State>(3, _omitFieldNames ? '' : 'state',
+        enumValues: Vm_State.values)
+    ..aOS(4, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Vm clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Vm copyWith(void Function(Vm) updates) =>
+      super.copyWith((message) => updates(message as Vm)) as Vm;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use Vm() / Vm.new instead')
+  static Vm create() => Vm._();
+  static $pb.GeneratedMessage $_createMessage() => Vm._();
+  @$core.override
+  Vm createEmptyInstance() => Vm._();
+  @$core.pragma('dart2js:noInline')
+  static Vm getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Vm>(Vm.$_createMessage);
+  static Vm? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get hostId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set hostId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasHostId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearHostId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  VmConfig get config => $_getN(1);
+  @$pb.TagNumber(2)
+  set config(VmConfig value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasConfig() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearConfig() => $_clearField(2);
+  @$pb.TagNumber(2)
+  VmConfig ensureConfig() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  Vm_State get state => $_getN(2);
+  @$pb.TagNumber(3)
+  set state(Vm_State value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasState() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearState() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get error => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set error($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasError() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearError() => $_clearField(4);
+}
+
+class VmList extends $pb.GeneratedMessage {
+  factory VmList({
+    $core.Iterable<Vm>? vms,
+    $core.String? unavailable,
+  }) {
+    final result = VmList._();
+    if (vms != null) result.vms.addAll(vms);
+    if (unavailable != null) result.unavailable = unavailable;
+    return result;
+  }
+
+  VmList._();
+
+  factory VmList.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      VmList()..mergeFromBuffer(data, registry);
+  factory VmList.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      VmList()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'VmList',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: VmList.$_createMessage)
+    ..pPM<Vm>(1, _omitFieldNames ? '' : 'vms', subBuilder: Vm.$_createMessage)
+    ..aOS(2, _omitFieldNames ? '' : 'unavailable')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  VmList clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  VmList copyWith(void Function(VmList) updates) =>
+      super.copyWith((message) => updates(message as VmList)) as VmList;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use VmList() / VmList.new instead')
+  static VmList create() => VmList._();
+  static $pb.GeneratedMessage $_createMessage() => VmList._();
+  @$core.override
+  VmList createEmptyInstance() => VmList._();
+  @$core.pragma('dart2js:noInline')
+  static VmList getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<VmList>(VmList.$_createMessage);
+  static VmList? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<Vm> get vms => $_getList(0);
+
+  /// Why VMs cannot run on this device ("" = they can).
+  @$pb.TagNumber(2)
+  $core.String get unavailable => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set unavailable($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasUnavailable() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearUnavailable() => $_clearField(2);
+}
+
+class PowerRequest extends $pb.GeneratedMessage {
+  factory PowerRequest({
+    $core.String? hostId,
+    PowerRequest_Action? action,
+  }) {
+    final result = PowerRequest._();
+    if (hostId != null) result.hostId = hostId;
+    if (action != null) result.action = action;
+    return result;
+  }
+
+  PowerRequest._();
+
+  factory PowerRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PowerRequest()..mergeFromBuffer(data, registry);
+  factory PowerRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PowerRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PowerRequest',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.postern.v1'),
+      createEmptyInstance: PowerRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'hostId')
+    ..aE<PowerRequest_Action>(2, _omitFieldNames ? '' : 'action',
+        enumValues: PowerRequest_Action.values)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PowerRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PowerRequest copyWith(void Function(PowerRequest) updates) =>
+      super.copyWith((message) => updates(message as PowerRequest))
+          as PowerRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use PowerRequest() / PowerRequest.new instead')
+  static PowerRequest create() => PowerRequest._();
+  static $pb.GeneratedMessage $_createMessage() => PowerRequest._();
+  @$core.override
+  PowerRequest createEmptyInstance() => PowerRequest._();
+  @$core.pragma('dart2js:noInline')
+  static PowerRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<PowerRequest>(
+          PowerRequest.$_createMessage);
+  static PowerRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get hostId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set hostId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasHostId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearHostId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  PowerRequest_Action get action => $_getN(1);
+  @$pb.TagNumber(2)
+  set action(PowerRequest_Action value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasAction() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearAction() => $_clearField(2);
 }
 
 class Entry extends $pb.GeneratedMessage {

@@ -65,6 +65,10 @@ type Host struct {
 	JumpID   string   `json:"jump_id,omitempty"`
 	// Gateway: an RDP host reached through a Remote Desktop Gateway.
 	Gateway *Gateway `json:"gateway,omitempty"`
+	// SoundOff: an RDP host's sound does not play here (by default it does).
+	SoundOff bool `json:"sound_off,omitempty"`
+	// Microphone: this device's microphone records into an RDP session.
+	Microphone bool `json:"microphone,omitempty"`
 	// Extra: fields of other apps from the shared server list, kept as is.
 	Extra     map[string][]byte `json:"extra,omitempty"`
 	CreatedMs int64             `json:"created_ms,omitempty"`

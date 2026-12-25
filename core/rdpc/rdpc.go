@@ -234,6 +234,10 @@ type Options struct {
 	// Drive is a folder of this device shared into the session as the
 	// drive DriveName (\\tsclient\Postern); "" = none.
 	Drive string
+	// Sound plays the session's sound on this device; Microphone records
+	// this device's microphone into the session.
+	Sound      bool
+	Microphone bool
 }
 
 // DriveName is how the exchange folder shows on the server.

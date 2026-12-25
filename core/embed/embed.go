@@ -26,6 +26,7 @@ import (
 	"github.com/SelfHold/postern/core/rpc"
 	"github.com/SelfHold/postern/core/rpc/pb"
 	"github.com/SelfHold/postern/core/shard"
+	"github.com/SelfHold/postern/core/vm"
 )
 
 // Options say where the core keeps its files and listens.
@@ -114,11 +115,20 @@ func Start(o Options) (*Core, error) {
 		o.Shares = filepath.Join(o.Dir, "rdp-files")
 	}
 	c.Service.SetShares(o.Shares)
+	// VMs keep their control sockets next to the core's own socket (the
+	// runtime dir on desktops).
+	run := filepath.Join(filepath.Dir(strings.TrimPrefix(o.Listen, "unix:")), "selfhold-postern-vms")
+	vms, err := vm.Open(o.Dir, run, store, c.Service.ShareOf)
+	if err != nil {
+		return fail(err)
+	}
+	c.Service.SetVMs(vms)
 	c.srv = grpc.NewServer(rpc.TokenAuth(c.Token)...)
 	pb.RegisterCoreServer(c.srv, c.Service)
 	var ctx context.Context
 	ctx, c.cancel = context.WithCancel(context.Background())
 	go syncer.Run(ctx)
+	go vms.Run(ctx, 3*time.Second)
 	go c.srv.Serve(lis)
 	return c, nil
 }

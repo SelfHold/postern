@@ -16,6 +16,11 @@ type FileSettings struct {
 	Port    int // 0 = 3389
 	User    string
 	Gateway *Gateway
+	// Sound: the session's sound plays here (audiomode 0, mstsc's
+	// default); Microphone: this device's microphone records into it
+	// (audiocapturemode 1).
+	Sound      bool
+	Microphone bool
 	// Unsupported names what the file asks for that Postern does not do
 	// (device redirection, RemoteApp, ...), for the user to see.
 	Unsupported []string
@@ -98,6 +103,10 @@ func ParseFile(data []byte) (FileSettings, error) {
 		}
 	}
 
+	// audiomode: 0 = play here, 1 = play on the remote computer, 2 = none.
+	fs.Sound = num("audiomode", 0) == 0
+	fs.Microphone = num("audiocapturemode", 0) != 0
+
 	unsupported := []struct {
 		on   bool
 		what string
@@ -112,8 +121,7 @@ func ParseFile(data []byte) (FileSettings, error) {
 		{num("redirectwebauthn", 0) != 0, "WebAuthn"},
 		{kv["usbdevicestoredirect"] != "" || kv["devicestoredirect"] != "", "devices"},
 		{kv["camerastoredirect"] != "", "cameras"},
-		{num("audiomode", 0) == 0, "sound"},
-		{num("audiocapturemode", 0) != 0, "microphone"},
+		{num("audiomode", 0) == 1, "sound on the remote computer"},
 		{num("use multimon", 0) != 0, "several monitors"},
 		{num("enablerdsaadauth", 0) != 0, "Microsoft Entra sign-in"},
 		{kv["kdcproxyname"] != "", "KDC proxy"},

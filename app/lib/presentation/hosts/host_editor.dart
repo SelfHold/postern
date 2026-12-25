@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -54,6 +55,24 @@ class _HostFormState extends State<_HostForm> {
   late bool _gatewayOwnLogin = _h.gateway.user.isNotEmpty;
   late final _gatewayUser = TextEditingController(text: _h.gateway.user);
   late final _gatewayPassword = TextEditingController(text: _h.gateway.password);
+  late bool _sound = !_h.soundOff;
+  late bool _microphone = _h.microphone;
+
+  // The VM behind an RDP host: this device's own setting, not synced.
+  late final pb.Vm? _vm = _h.id.isEmpty ? null : core.vm(_h.id);
+  late bool _vmOn = _vm != null;
+  late final _vmDisk = TextEditingController(text: _vm?.config.disk ?? '');
+  late final _vmMemory = TextEditingController(text: '${_vm?.config.memoryMib ?? 4096}');
+  late final _vmCpus = TextEditingController(text: '${_vm?.config.cpus ?? 2}');
+  late final _vmVars = TextEditingController(text: _vm?.config.uefiVars ?? '');
+  late final _vmGuestPort = TextEditingController(text: '${_vm?.config.guestPort ?? 3389}');
+  late final _vmExtra = TextEditingController(text: _vm?.config.extraArgs ?? '');
+  late bool _vmWindow = _vm?.config.window ?? false;
+  late bool _vmShare = _vm?.config.share ?? true;
+  late bool _vmBios = _vm?.config.bios ?? false;
+  // Write-only: empty keeps the passphrase the VM has.
+  final _vmPass = TextEditingController();
+  bool _vmForgetPass = false;
 
   bool get _rdp => _protocol == pb.Host_Protocol.RDP;
   late String _keyId = _h.keyId;
@@ -91,6 +110,9 @@ class _HostFormState extends State<_HostForm> {
       setState(() => _error = tr('Enter the gateway address', 'Введите адрес шлюза'));
       return;
     }
+    final withVm = _rdp && _vmOn;
+    final vmConfig = withVm ? _vmConfig() : null;
+    if (withVm && vmConfig == null) return;
     final h = _h
       ..protocol = _protocol
       ..name = _name.text.trim()
@@ -107,6 +129,8 @@ class _HostFormState extends State<_HostForm> {
       ..notes = _notes.text;
     if (_rdp) {
       h.auth = Host_Auth.PASSWORD;
+      h.soundOff = !_sound;
+      h.microphone = _microphone;
       if (_viaGateway) {
         h.gateway = pb.RdpGateway(
           address: _gateway.text.trim(),
@@ -119,13 +143,21 @@ class _HostFormState extends State<_HostForm> {
       }
     } else {
       h.clearGateway();
+      h.clearSoundOff();
+      h.clearMicrophone();
     }
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
+      // A VM switched off goes first: a running one refuses, and then
+      // nothing is saved.
+      if (!withVm && core.vm(h.id) != null) await core.api.removeVm(pb.HostRef(id: h.id));
       final saved = await core.api.saveHost(h);
+      // Saving again after a VM error must not make a second host.
+      _h.id = saved.id;
+      if (vmConfig != null) await core.api.saveVm(pb.Vm(hostId: saved.id, config: vmConfig));
       await core.refresh();
       if (mounted) Navigator.pop(context, saved);
     } catch (e) {
@@ -134,6 +166,63 @@ class _HostFormState extends State<_HostForm> {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  /// The VM settings from the form; null: a field is wrong (shown).
+  pb.VmConfig? _vmConfig() {
+    final memory = int.tryParse(_vmMemory.text.trim());
+    final cpus = int.tryParse(_vmCpus.text.trim());
+    final guestPort = int.tryParse(_vmGuestPort.text.trim());
+    final why = switch (()) {
+      _ when _vmDisk.text.trim().isEmpty => tr('Pick the VM\'s disk image', 'Выберите образ диска ВМ'),
+      _ when memory == null || memory < 256 => tr('Memory must be at least 256 MiB', 'Память — не меньше 256 МиБ'),
+      _ when cpus == null || cpus < 1 || cpus > 256 => tr('CPUs must be 1–256', 'Процессоров — от 1 до 256'),
+      _ when guestPort == null || guestPort < 1 || guestPort > 65535 => tr('The guest port must be 1–65535', 'Порт в ВМ должен быть 1–65535'),
+      _ when !_isLoopback(_address.text) => tr(
+        'A VM is reached on this device: set the address to 127.0.0.1',
+        'ВМ доступна на этом устройстве: укажите адрес 127.0.0.1',
+      ),
+      _ => null,
+    };
+    if (why != null) {
+      setState(() => _error = why);
+      return null;
+    }
+    return pb.VmConfig(
+      disk: _vmDisk.text.trim(),
+      memoryMib: memory,
+      cpus: cpus,
+      window: _vmWindow,
+      share: _vmShare,
+      bios: _vmBios,
+      uefiVars: _vmBios ? '' : _vmVars.text.trim(),
+      guestPort: guestPort,
+      extraArgs: _vmExtra.text.trim(),
+      diskPassphrase: _vmForgetPass ? '' : (_vmPass.text.isEmpty ? null : _vmPass.text),
+    );
+  }
+
+  static bool _isLoopback(String a) => const {'127.0.0.1', 'localhost', '::1', '[::1]'}.contains(a.trim().toLowerCase());
+
+  Future<void> _pickFile(TextEditingController into, List<XTypeGroup> types) async {
+    try {
+      final f = await openFile(
+        acceptedTypeGroups: [
+          ...types,
+          XTypeGroup(label: tr('All files', 'Все файлы')),
+        ],
+      );
+      if (f != null) setState(() => into.text = f.path);
+    } catch (e) {
+      Toasts.error(tr('Could not open the file', 'Не удалось открыть файл'), '$e');
+    }
+  }
+
+  void _toggleVm(bool on) => setState(() {
+    _vmOn = on;
+    // QEMU forwards a port of this device to the guest.
+    if (on && _address.text.trim().isEmpty) _address.text = '127.0.0.1';
+    if (on && _port.text.trim().isEmpty) _port.text = '3390';
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -267,9 +356,184 @@ class _HostFormState extends State<_HostForm> {
       ],
     ],
     SizedBox(height: hm.gapSm),
+    HmToggleRow(
+      label: tr('Play sound here', 'Воспроизводить звук здесь'),
+      hint: tr('Off: the remote desktop is silent.', 'Выключено: удалённый рабочий стол без звука.'),
+      value: _sound,
+      onChanged: (v) => setState(() => _sound = v),
+    ),
+    HmToggleRow(
+      label: tr('Use this microphone', 'Использовать этот микрофон'),
+      hint: tr(
+        'Programs on the remote desktop can record from it while the session is open.',
+        'Программы на удалённом рабочем столе могут записывать с него, пока открыт сеанс.',
+      ),
+      value: _microphone,
+      onChanged: (v) => setState(() => _microphone = v),
+    ),
+    SizedBox(height: hm.gapSm),
     HmTextField(label: tr('Notes', 'Заметки'), controller: _notes),
     SizedBox(height: hm.gapSm),
+    ..._vmFields(hm),
   ];
+
+  /// A file path with a Choose button: label and hint around the row, so
+  /// the button lines up with the input itself.
+  Widget _pathField(
+    Hm hm, {
+    required String label,
+    required TextEditingController controller,
+    required List<XTypeGroup> types,
+    String? placeholder,
+    String? hint,
+    bool required = false,
+  }) => HmFormField(
+    label: label,
+    required: required,
+    hint: hint,
+    child: Row(
+      children: [
+        Expanded(
+          child: HmTextField(label: label, showLabel: false, controller: controller, identifier: true, placeholder: placeholder),
+        ),
+        SizedBox(width: hm.gapSm),
+        HmButton(tr('Choose', 'Выбрать'), icon: Icons.folder_open_outlined, variant: HmVariant.neutral, onPressed: () => _pickFile(controller, types)),
+      ],
+    ),
+  );
+
+  List<Widget> _vmPassFields(Hm hm) {
+    final has = _vm?.config.diskPassphraseSet ?? false;
+    final shard = core.sync.enabled;
+    return [
+      if (!_vmForgetPass)
+        HmTextField(
+          label: tr('Disk passphrase', 'Пароль диска'),
+          controller: _vmPass,
+          password: true,
+          placeholder: has ? tr('set — leave empty to keep it', 'задан — оставьте пустым, чтобы не менять') : tr('none', 'нет'),
+          hint: shard
+              ? tr(
+                  'Typed at GRUB\'s prompt over the VM\'s serial console, kept sealed with Shard\'s key. In the guest\'s /etc/default/grub: '
+                      'GRUB_TERMINAL_INPUT="console serial" and GRUB_SERIAL_COMMAND="serial --unit=0 --speed=115200".',
+                  'Вводится в запрос GRUB через последовательную консоль ВМ, хранится запечатанным ключом Shard. В /etc/default/grub гостя: '
+                      'GRUB_TERMINAL_INPUT="console serial" и GRUB_SERIAL_COMMAND="serial --unit=0 --speed=115200".',
+                )
+              : tr(
+                  'Needs Shard sync: the passphrase is kept sealed with Shard\'s key.',
+                  'Нужна синхронизация с Shard: пароль хранится запечатанным ключом Shard.',
+                ),
+        ),
+      if (has)
+        HmToggleRow(label: tr('Forget the disk passphrase', 'Забыть пароль диска'), value: _vmForgetPass, onChanged: (v) => setState(() => _vmForgetPass = v)),
+      SizedBox(height: hm.gapSm),
+    ];
+  }
+
+  List<Widget> _vmFields(Hm hm) {
+    final unavailable = core.vmsUnavailable;
+    final canRun = unavailable.isEmpty;
+    return [
+      HmToggleRow(
+        label: tr('Virtual machine on this device (QEMU)', 'Виртуальная машина на этом устройстве (QEMU)'),
+        hint: canRun
+            ? tr(
+                'Postern starts and stops it; QEMU forwards the port above to the guest\'s RDP. Kept on this device only, not synced.',
+                'Postern запускает и останавливает её; QEMU пробрасывает порт выше на RDP гостя. Хранится только на этом устройстве.',
+              )
+            : unavailable,
+        value: _vmOn,
+        onChanged: canRun || _vmOn ? _toggleVm : null,
+      ),
+      if (_vmOn) ...[
+        SizedBox(height: hm.gapSm),
+        _pathField(
+          hm,
+          label: tr('Disk image', 'Образ диска'),
+          controller: _vmDisk,
+          required: true,
+          placeholder: '/home/me/vm/disk.qcow2',
+          types: [
+            XTypeGroup(label: tr('Disk images', 'Образы дисков'), extensions: const ['qcow2', 'img', 'raw']),
+          ],
+        ),
+        SizedBox(height: hm.gapSm),
+        _row(hm, [
+          HmTextField(
+            label: tr('Memory, MiB', 'Память, МиБ'),
+            controller: _vmMemory,
+            keyboard: TextInputType.number,
+            formatters: [FilteringTextInputFormatter.digitsOnly],
+          ),
+          HmTextField(
+            label: tr('CPUs', 'Процессоры'),
+            controller: _vmCpus,
+            keyboard: TextInputType.number,
+            formatters: [FilteringTextInputFormatter.digitsOnly],
+          ),
+          HmTextField(
+            label: tr('RDP port in the guest', 'Порт RDP в ВМ'),
+            controller: _vmGuestPort,
+            keyboard: TextInputType.number,
+            formatters: [FilteringTextInputFormatter.digitsOnly],
+          ),
+        ]),
+        HmToggleRow(
+          label: tr('Show QEMU\'s window', 'Показывать окно QEMU'),
+          hint: tr(
+            'To type an encrypted disk\'s passphrase at boot. Closing the window turns the VM off.',
+            'Чтобы ввести пароль зашифрованного диска при загрузке. Закрытие окна выключает ВМ.',
+          ),
+          value: _vmWindow,
+          onChanged: (v) => setState(() => _vmWindow = v),
+        ),
+        HmToggleRow(
+          label: tr('Share the exchange folder with the guest', 'Открыть папку обмена гостю'),
+          hint: tr(
+            'In the guest: mount -t 9p -o trans=virtio,version=9p2000.L postern /mnt/postern',
+            'В госте: mount -t 9p -o trans=virtio,version=9p2000.L postern /mnt/postern',
+          ),
+          value: _vmShare,
+          onChanged: (v) => setState(() => _vmShare = v),
+        ),
+        HmToggleRow(
+          label: tr('Boot with BIOS instead of UEFI', 'Загрузка через BIOS, а не UEFI'),
+          value: _vmBios,
+          onChanged: (v) => setState(() => _vmBios = v),
+        ),
+        if (!_vmBios) ...[
+          SizedBox(height: hm.gapSm),
+          _pathField(
+            hm,
+            label: tr('UEFI variable store', 'Хранилище переменных UEFI'),
+            controller: _vmVars,
+            placeholder: tr('empty: Postern keeps its own', 'пусто: своё у Postern'),
+            hint: tr(
+              'A VM installed with another tool keeps its boot entry there (vars.fd).',
+              'ВМ, установленная другим инструментом, хранит там свою запись загрузки (vars.fd).',
+            ),
+            types: const [
+              XTypeGroup(label: 'UEFI', extensions: ['fd']),
+            ],
+          ),
+        ],
+        SizedBox(height: hm.gapSm),
+        ..._vmPassFields(hm),
+        HmTextField(
+          label: tr('More QEMU arguments', 'Доп. аргументы QEMU'),
+          controller: _vmExtra,
+          identifier: true,
+          placeholder: '-device usb-tablet',
+          hint: tr('Split at spaces, no quoting.', 'Разделяются пробелами, без кавычек.'),
+        ),
+        if (_vm != null && _vm.state != Vm_State.STOPPED) ...[
+          SizedBox(height: hm.gapSm),
+          HmBanner(tr('Changes apply at the VM\'s next start.', 'Изменения применятся при следующем запуске ВМ.')),
+        ],
+        SizedBox(height: hm.gapSm),
+      ],
+    ];
+  }
 
   List<Widget> _sshFields(Hm hm, Map<Host_Auth, String> methods, bool shared) => [
     HmFormField(

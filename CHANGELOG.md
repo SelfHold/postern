@@ -9,6 +9,38 @@ kept in Shard may change between minor versions.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+### Added
+
+- **Virtual machines on this device**: an RDP host on 127.0.0.1 can have a QEMU VM behind it
+  (disk image, memory, CPUs, UEFI or BIOS). The host list starts, shuts down (ACPI), restarts
+  and force-stops it, and shows whether it runs; connecting starts a stopped VM and waits for
+  its desktop. QEMU forwards the host's port to the guest's RDP port and can share the host's
+  exchange folder into the guest (9p, tag `postern`). The VM's settings stay on this device
+  (`vms.json`) and are not synced.
+- **A VM's disk passphrase, unlocked by Postern**: kept sealed with Shard's app key, never
+  readable in `vms.json`; Postern types it at GRUB's prompt over the VM's serial console.
+- **Sound and microphone on remote desktops**: the server's sound plays on this device, and
+  a host can let the session record from this device's microphone (off by default). Both are
+  switches in the RDP host's form, are synced with the host through Shard, and are read from
+  an imported .rdp file (`audiomode`, `audiocapturemode`). Audio goes through PulseAudio
+  (PipeWire's too), else ALSA. Existing RDP hosts now play sound; turn it off per host.
+- **Switching sessions in full screen**: the bar at the top of a full-screen desktop lists the
+  other open sessions. A desktop takes the screen in place of the current one; a terminal brings
+  the window back with its tab selected.
+
+### Fixed
+
+- **RDP to GNOME desktops**: sessions to GNOME Remote Desktop failed at once with "The
+  connection transport layer failed": it draws only through the graphics pipeline, which
+  Postern did not offer. Postern now offers it to every server.
+- **Crash during RDP sessions**: Postern quit (SIGSEGV) when FreeRDP logged an error with a
+  backtrace, because the unwinder of Flutter's engine took part in it. FreeRDP now logs only
+  fatal messages, unless `WLOG_LEVEL` is set.
+- Tables: the actions column is as wide as the row with the most buttons, so a row with more
+  than four no longer has its last buttons cut off.
+
 ## [0.4.1] - 2026-12-22
 
 ### Changed
@@ -139,7 +171,8 @@ First version (not published as a release).
 - **Linux packages**: deb, rpm and Arch, built with `make package-linux`; they depend on
   GTK 3 and FreeRDP 3.
 
-[Unreleased]: https://github.com/SelfHold/postern/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/SelfHold/postern/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/SelfHold/postern/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/SelfHold/postern/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/SelfHold/postern/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SelfHold/postern/compare/v0.2.0...v0.3.0

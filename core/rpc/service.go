@@ -24,11 +24,12 @@ import (
 	"github.com/SelfHold/postern/core/rpc/pb"
 	"github.com/SelfHold/postern/core/shard"
 	"github.com/SelfHold/postern/core/sshc"
+	"github.com/SelfHold/postern/core/vm"
 )
 
 // Set at build time (-ldflags -X).
 var (
-	Version = "0.4.1"
+	Version = "0.5.0"
 	Build   = "dev"
 )
 
@@ -55,10 +56,16 @@ type Service struct {
 	// shares holds a folder per RDP host (by id), shared into its sessions
 	// as the drive "Postern" and shown in the file manager as that host.
 	shares string
+
+	vms *vm.Manager // this device's virtual machines (nil = none)
 }
 
 // SetShares sets the folder of the RDP hosts' exchange folders.
 func (s *Service) SetShares(dir string) { s.shares = dir }
+
+// ShareOf is the exchange folder of an RDP host ("" = none); a host's VM
+// gets it as its shared folder.
+func (s *Service) ShareOf(id string) string { return s.shareOf(id) }
 
 // shareOf is the exchange folder of an RDP host ("" = none).
 func (s *Service) shareOf(id string) string {
@@ -94,6 +101,9 @@ func New(store *hosts.Store, syncer *shard.Syncer, local fsys.FS, platform strin
 			s.pool[to] = r
 		}
 		s.poolMu.Unlock()
+		if s.vms != nil {
+			s.vms.Rekey(from, to)
+		}
 		// The exchange folder follows the host's new id.
 		if a, b := s.shareOf(from), s.shareOf(to); a != "" && b != "" {
 			if _, err := os.Stat(b); errors.Is(err, os.ErrNotExist) {
@@ -206,7 +216,7 @@ func toPB(h hosts.Host) *pb.Host {
 		Id: h.ID, Name: h.Name, Group: h.Group, Address: h.Address, Port: uint32(h.Port), User: h.User,
 		Auth: authPB(h.Auth), Password: h.Password, PrivateKey: h.PrivateKey, Passphrase: h.Passphrase,
 		HostKeys: h.HostKeys, UpdatedMs: h.UpdatedMs, Notes: h.Notes, StartDir: h.StartDir, KeyId: h.KeyID,
-		Tags: h.Tags, JumpId: h.JumpID,
+		Tags: h.Tags, JumpId: h.JumpID, SoundOff: h.SoundOff, Microphone: h.Microphone,
 	}
 	if h.IsRDP() {
 		out.Protocol = pb.Host_RDP
@@ -262,6 +272,7 @@ func (s *Service) SaveHost(_ context.Context, in *pb.Host) (*pb.Host, error) {
 	case pb.Host_SSH:
 	case pb.Host_RDP:
 		h.Protocol, h.Auth, h.StartDir, h.JumpID = hosts.ProtocolRDP, hosts.AuthPassword, "", ""
+		h.SoundOff, h.Microphone = in.SoundOff, in.Microphone
 		if g := in.Gateway; g != nil && strings.TrimSpace(g.Address) != "" {
 			h.Gateway = &hosts.Gateway{Address: strings.TrimSpace(g.Address), BypassLocal: g.BypassLocal,
 				User: strings.TrimSpace(g.User), Password: g.Password}
@@ -299,6 +310,13 @@ func (s *Service) SaveHost(_ context.Context, in *pb.Host) (*pb.Host, error) {
 }
 
 func (s *Service) DeleteHost(_ context.Context, in *pb.HostRef) (*pb.Empty, error) {
+	// A host's VM goes with it (not its disk); a running one must be
+	// stopped first, or nothing could stop it from here any more.
+	if s.vms != nil {
+		if err := s.vms.Remove(in.Id); err != nil {
+			return nil, vmErr(err)
+		}
+	}
 	s.dropPool(in.Id)
 	if err := s.store.Delete(in.Id); err != nil {
 		return nil, mapErr(err)

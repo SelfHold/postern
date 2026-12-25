@@ -60,15 +60,17 @@ class Event_Kind extends $pb.ProtobufEnum {
   static const Event_Kind HOSTS =
       Event_Kind._(1, _omitEnumNames ? '' : 'HOSTS');
   static const Event_Kind SYNC = Event_Kind._(2, _omitEnumNames ? '' : 'SYNC');
+  static const Event_Kind VMS = Event_Kind._(3, _omitEnumNames ? '' : 'VMS');
 
   static const $core.List<Event_Kind> values = <Event_Kind>[
     KIND_UNSPECIFIED,
     HOSTS,
     SYNC,
+    VMS,
   ];
 
   static final $core.List<Event_Kind?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 2);
+      $pb.ProtobufEnum.$_initByValueList(values, 3);
   static Event_Kind? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 
@@ -143,6 +145,61 @@ class HostKey_Status extends $pb.ProtobufEnum {
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 
   const HostKey_Status._(super.value, super.name);
+}
+
+class Vm_State extends $pb.ProtobufEnum {
+  static const Vm_State STATE_UNSPECIFIED =
+      Vm_State._(0, _omitEnumNames ? '' : 'STATE_UNSPECIFIED');
+  static const Vm_State STOPPED =
+      Vm_State._(1, _omitEnumNames ? '' : 'STOPPED');
+  static const Vm_State RUNNING =
+      Vm_State._(2, _omitEnumNames ? '' : 'RUNNING');
+  static const Vm_State PAUSED = Vm_State._(3, _omitEnumNames ? '' : 'PAUSED');
+  static const Vm_State STOPPING =
+      Vm_State._(4, _omitEnumNames ? '' : 'STOPPING');
+
+  static const $core.List<Vm_State> values = <Vm_State>[
+    STATE_UNSPECIFIED,
+    STOPPED,
+    RUNNING,
+    PAUSED,
+    STOPPING,
+  ];
+
+  static final $core.List<Vm_State?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 4);
+  static Vm_State? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const Vm_State._(super.value, super.name);
+}
+
+class PowerRequest_Action extends $pb.ProtobufEnum {
+  static const PowerRequest_Action ACTION_UNSPECIFIED =
+      PowerRequest_Action._(0, _omitEnumNames ? '' : 'ACTION_UNSPECIFIED');
+  static const PowerRequest_Action START =
+      PowerRequest_Action._(1, _omitEnumNames ? '' : 'START');
+  static const PowerRequest_Action STOP =
+      PowerRequest_Action._(2, _omitEnumNames ? '' : 'STOP');
+  static const PowerRequest_Action RESTART =
+      PowerRequest_Action._(3, _omitEnumNames ? '' : 'RESTART');
+  static const PowerRequest_Action FORCE_STOP =
+      PowerRequest_Action._(4, _omitEnumNames ? '' : 'FORCE_STOP');
+
+  static const $core.List<PowerRequest_Action> values = <PowerRequest_Action>[
+    ACTION_UNSPECIFIED,
+    START,
+    STOP,
+    RESTART,
+    FORCE_STOP,
+  ];
+
+  static final $core.List<PowerRequest_Action?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 4);
+  static PowerRequest_Action? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const PowerRequest_Action._(super.value, super.name);
 }
 
 const $core.bool _omitEnumNames =

@@ -69,7 +69,10 @@ func TestParseFile(t *testing.T) {
 		if g == nil || g.Host != "rdp.example.com" || g.Port != 64000 || !g.BypassLocal || !g.SameCredentials {
 			t.Fatalf("%s: gateway %+v", name, g)
 		}
-		want := []string{"printers", "smart cards", "WebAuthn", "sound"}
+		if !fs.Sound || fs.Microphone {
+			t.Fatalf("%s: sound %v, microphone %v", name, fs.Sound, fs.Microphone)
+		}
+		want := []string{"printers", "smart cards", "WebAuthn"}
 		if !slices.Equal(fs.Unsupported, want) {
 			t.Fatalf("%s: unsupported %q", name, fs.Unsupported)
 		}
@@ -80,8 +83,16 @@ func TestParseFile(t *testing.T) {
 		t.Fatalf("v6, domain, gateway off: %+v %v", fs, err)
 	}
 	fs, _ = ParseFile([]byte("full address:s:h\nserver port:i:3391\nredirectclipboard:i:0\naudiomode:i:2\n"))
-	if fs.Port != 3391 || len(fs.Unsupported) != 0 {
-		t.Fatalf("server port: %+v", fs)
+	if fs.Port != 3391 || len(fs.Unsupported) != 0 || fs.Sound || fs.Microphone {
+		t.Fatalf("server port, no sound: %+v", fs)
+	}
+	fs, _ = ParseFile([]byte("full address:s:h\naudiocapturemode:i:1\n"))
+	if !fs.Sound || !fs.Microphone || len(fs.Unsupported) != 0 {
+		t.Fatalf("microphone: %+v", fs)
+	}
+	fs, _ = ParseFile([]byte("full address:s:h\naudiomode:i:1\n"))
+	if fs.Sound || !slices.Equal(fs.Unsupported, []string{"sound on the remote computer"}) {
+		t.Fatalf("sound on the server: %+v", fs)
 	}
 	if _, err := ParseFile([]byte("username:s:x\n")); err == nil {
 		t.Fatal("a file without an address was read")

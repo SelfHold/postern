@@ -237,6 +237,18 @@ func TestSafeKeys(t *testing.T) {
 	}
 }
 
+func TestAppKey(t *testing.T) {
+	a := newDev(t, newVault(), "a")
+	if _, _, err := a.s.AppKey(context.Background()); err == nil {
+		t.Fatal("the app key must need sync on")
+	}
+	a.enable(t)
+	key, id, err := a.s.AppKey(context.Background())
+	if err != nil || len(key) != 32 || id != "k7" {
+		t.Fatalf("%v %d %q", err, len(key), id)
+	}
+}
+
 func TestRevokedPairingTurnsSyncOff(t *testing.T) {
 	v := newVault()
 	a := newDev(t, v, "a")
@@ -261,7 +273,7 @@ func TestRDPHostsInSharedServers(t *testing.T) {
 	cert := "x509 SHA256:" + strings.Repeat("A", 43)
 	if _, err := a.store.Save(hosts.Host{Name: "win", Protocol: hosts.ProtocolRDP, Address: "ts.corp.example", User: `CORP\alice`,
 		Auth: hosts.AuthPassword, Password: "pw", HostKeys: []string{cert},
-		Gateway: &hosts.Gateway{Address: "gw.example:64000", BypassLocal: true}}); err != nil {
+		Gateway: &hosts.Gateway{Address: "gw.example:64000", BypassLocal: true}, SoundOff: true, Microphone: true}); err != nil {
 		t.Fatal(err)
 	}
 	a.round(t)
@@ -271,13 +283,14 @@ func TestRDPHostsInSharedServers(t *testing.T) {
 	}
 	for _, sv := range v.servers {
 		if sv.Protocol != pb.Server_RDP || string(sv.Extra[extraProtocol]) != "rdp" || sv.Auth != pb.Server_PASSWORD ||
-			!strings.Contains(string(sv.Extra[extraGateway]), "gw.example:64000") {
+			!strings.Contains(string(sv.Extra[extraGateway]), "gw.example:64000") ||
+			string(sv.Extra[extraSoundOff]) != "1" || string(sv.Extra[extraMicrophone]) != "1" {
 			t.Fatalf("server: %+v", sv)
 		}
 	}
 	w := names(b.store)["win"]
 	if !w.IsRDP() || w.Password != "pw" || w.Gateway == nil || w.Gateway.Address != "gw.example:64000" || !w.Gateway.BypassLocal ||
-		len(w.HostKeys) != 1 || w.Extra != nil {
+		len(w.HostKeys) != 1 || w.Extra != nil || !w.SoundOff || !w.Microphone {
 		t.Fatalf("b's copy: %+v", w)
 	}
 	// Synced again without changes: nothing is written.

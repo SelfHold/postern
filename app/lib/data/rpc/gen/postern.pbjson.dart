@@ -125,14 +125,15 @@ const Event_Kind$json = {
     {'1': 'KIND_UNSPECIFIED', '2': 0},
     {'1': 'HOSTS', '2': 1},
     {'1': 'SYNC', '2': 2},
+    {'1': 'VMS', '2': 3},
   ],
 };
 
 /// Descriptor for `Event`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List eventDescriptor = $convert.base64Decode(
     'CgVFdmVudBIzCgRraW5kGAEgASgOMh8uc2VsZmhvbGQucG9zdGVybi52MS5FdmVudC5LaW5kUg'
-    'RraW5kEhgKB21lc3NhZ2UYAiABKAlSB21lc3NhZ2UiMQoES2luZBIUChBLSU5EX1VOU1BFQ0lG'
-    'SUVEEAASCQoFSE9TVFMQARIICgRTWU5DEAI=');
+    'RraW5kEhgKB21lc3NhZ2UYAiABKAlSB21lc3NhZ2UiOgoES2luZBIUChBLSU5EX1VOU1BFQ0lG'
+    'SUVEEAASCQoFSE9TVFMQARIICgRTWU5DEAISBwoDVk1TEAM=');
 
 @$core.Deprecated('Use hostDescriptor instead')
 const Host$json = {
@@ -178,6 +179,8 @@ const Host$json = {
       '6': '.selfhold.postern.v1.RdpGateway',
       '10': 'gateway'
     },
+    {'1': 'sound_off', '3': 20, '4': 1, '5': 8, '10': 'soundOff'},
+    {'1': 'microphone', '3': 21, '4': 1, '5': 8, '10': 'microphone'},
   ],
   '4': [Host_Protocol$json, Host_Auth$json],
 };
@@ -215,9 +218,10 @@ final $typed_data.Uint8List hostDescriptor = $convert.base64Decode(
     'IJdXBkYXRlZE1zEhQKBW5vdGVzGA0gASgJUgVub3RlcxIbCglzdGFydF9kaXIYDiABKAlSCHN0'
     'YXJ0RGlyEhUKBmtleV9pZBgPIAEoCVIFa2V5SWQSEgoEdGFncxgQIAMoCVIEdGFncxIXCgdqdW'
     '1wX2lkGBEgASgJUgZqdW1wSWQSOQoHZ2F0ZXdheRgTIAEoCzIfLnNlbGZob2xkLnBvc3Rlcm4u'
-    'djEuUmRwR2F0ZXdheVIHZ2F0ZXdheSIcCghQcm90b2NvbBIHCgNTU0gQABIHCgNSRFAQASJMCg'
-    'RBdXRoEhQKEEFVVEhfVU5TUEVDSUZJRUQQABIMCghQQVNTV09SRBABEgcKA0tFWRACEgkKBUFH'
-    'RU5UEAMSDAoIU0FGRV9LRVkQBA==');
+    'djEuUmRwR2F0ZXdheVIHZ2F0ZXdheRIbCglzb3VuZF9vZmYYFCABKAhSCHNvdW5kT2ZmEh4KCm'
+    '1pY3JvcGhvbmUYFSABKAhSCm1pY3JvcGhvbmUiHAoIUHJvdG9jb2wSBwoDU1NIEAASBwoDUkRQ'
+    'EAEiTAoEQXV0aBIUChBBVVRIX1VOU1BFQ0lGSUVEEAASDAoIUEFTU1dPUkQQARIHCgNLRVkQAh'
+    'IJCgVBR0VOVBADEgwKCFNBRkVfS0VZEAQ=');
 
 @$core.Deprecated('Use rdpGatewayDescriptor instead')
 const RdpGateway$json = {
@@ -627,6 +631,154 @@ const Rect$json = {
 final $typed_data.Uint8List rectDescriptor = $convert.base64Decode(
     'CgRSZWN0EgwKAXgYASABKA1SAXgSDAoBeRgCIAEoDVIBeRIUCgV3aWR0aBgDIAEoDVIFd2lkdG'
     'gSFgoGaGVpZ2h0GAQgASgNUgZoZWlnaHQSFgoGcGl4ZWxzGAUgASgMUgZwaXhlbHM=');
+
+@$core.Deprecated('Use vmConfigDescriptor instead')
+const VmConfig$json = {
+  '1': 'VmConfig',
+  '2': [
+    {'1': 'disk', '3': 1, '4': 1, '5': 9, '10': 'disk'},
+    {'1': 'memory_mib', '3': 2, '4': 1, '5': 13, '10': 'memoryMib'},
+    {'1': 'cpus', '3': 3, '4': 1, '5': 13, '10': 'cpus'},
+    {'1': 'window', '3': 4, '4': 1, '5': 8, '10': 'window'},
+    {'1': 'share', '3': 5, '4': 1, '5': 8, '10': 'share'},
+    {'1': 'bios', '3': 6, '4': 1, '5': 8, '10': 'bios'},
+    {'1': 'uefi_vars', '3': 7, '4': 1, '5': 9, '10': 'uefiVars'},
+    {'1': 'guest_port', '3': 8, '4': 1, '5': 13, '10': 'guestPort'},
+    {'1': 'extra_args', '3': 9, '4': 1, '5': 9, '10': 'extraArgs'},
+    {
+      '1': 'disk_passphrase',
+      '3': 10,
+      '4': 1,
+      '5': 9,
+      '9': 0,
+      '10': 'diskPassphrase',
+      '17': true
+    },
+    {
+      '1': 'disk_passphrase_set',
+      '3': 11,
+      '4': 1,
+      '5': 8,
+      '10': 'diskPassphraseSet'
+    },
+  ],
+  '8': [
+    {'1': '_disk_passphrase'},
+  ],
+};
+
+/// Descriptor for `VmConfig`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List vmConfigDescriptor = $convert.base64Decode(
+    'CghWbUNvbmZpZxISCgRkaXNrGAEgASgJUgRkaXNrEh0KCm1lbW9yeV9taWIYAiABKA1SCW1lbW'
+    '9yeU1pYhISCgRjcHVzGAMgASgNUgRjcHVzEhYKBndpbmRvdxgEIAEoCFIGd2luZG93EhQKBXNo'
+    'YXJlGAUgASgIUgVzaGFyZRISCgRiaW9zGAYgASgIUgRiaW9zEhsKCXVlZmlfdmFycxgHIAEoCV'
+    'IIdWVmaVZhcnMSHQoKZ3Vlc3RfcG9ydBgIIAEoDVIJZ3Vlc3RQb3J0Eh0KCmV4dHJhX2FyZ3MY'
+    'CSABKAlSCWV4dHJhQXJncxIsCg9kaXNrX3Bhc3NwaHJhc2UYCiABKAlIAFIOZGlza1Bhc3NwaH'
+    'Jhc2WIAQESLgoTZGlza19wYXNzcGhyYXNlX3NldBgLIAEoCFIRZGlza1Bhc3NwaHJhc2VTZXRC'
+    'EgoQX2Rpc2tfcGFzc3BocmFzZQ==');
+
+@$core.Deprecated('Use vmDescriptor instead')
+const Vm$json = {
+  '1': 'Vm',
+  '2': [
+    {'1': 'host_id', '3': 1, '4': 1, '5': 9, '10': 'hostId'},
+    {
+      '1': 'config',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.selfhold.postern.v1.VmConfig',
+      '10': 'config'
+    },
+    {
+      '1': 'state',
+      '3': 3,
+      '4': 1,
+      '5': 14,
+      '6': '.selfhold.postern.v1.Vm.State',
+      '10': 'state'
+    },
+    {'1': 'error', '3': 4, '4': 1, '5': 9, '10': 'error'},
+  ],
+  '4': [Vm_State$json],
+};
+
+@$core.Deprecated('Use vmDescriptor instead')
+const Vm_State$json = {
+  '1': 'State',
+  '2': [
+    {'1': 'STATE_UNSPECIFIED', '2': 0},
+    {'1': 'STOPPED', '2': 1},
+    {'1': 'RUNNING', '2': 2},
+    {'1': 'PAUSED', '2': 3},
+    {'1': 'STOPPING', '2': 4},
+  ],
+};
+
+/// Descriptor for `Vm`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List vmDescriptor = $convert.base64Decode(
+    'CgJWbRIXCgdob3N0X2lkGAEgASgJUgZob3N0SWQSNQoGY29uZmlnGAIgASgLMh0uc2VsZmhvbG'
+    'QucG9zdGVybi52MS5WbUNvbmZpZ1IGY29uZmlnEjMKBXN0YXRlGAMgASgOMh0uc2VsZmhvbGQu'
+    'cG9zdGVybi52MS5WbS5TdGF0ZVIFc3RhdGUSFAoFZXJyb3IYBCABKAlSBWVycm9yIlIKBVN0YX'
+    'RlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASCwoHU1RPUFBFRBABEgsKB1JVTk5JTkcQAhIKCgZQ'
+    'QVVTRUQQAxIMCghTVE9QUElORxAE');
+
+@$core.Deprecated('Use vmListDescriptor instead')
+const VmList$json = {
+  '1': 'VmList',
+  '2': [
+    {
+      '1': 'vms',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.selfhold.postern.v1.Vm',
+      '10': 'vms'
+    },
+    {'1': 'unavailable', '3': 2, '4': 1, '5': 9, '10': 'unavailable'},
+  ],
+};
+
+/// Descriptor for `VmList`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List vmListDescriptor = $convert.base64Decode(
+    'CgZWbUxpc3QSKQoDdm1zGAEgAygLMhcuc2VsZmhvbGQucG9zdGVybi52MS5WbVIDdm1zEiAKC3'
+    'VuYXZhaWxhYmxlGAIgASgJUgt1bmF2YWlsYWJsZQ==');
+
+@$core.Deprecated('Use powerRequestDescriptor instead')
+const PowerRequest$json = {
+  '1': 'PowerRequest',
+  '2': [
+    {'1': 'host_id', '3': 1, '4': 1, '5': 9, '10': 'hostId'},
+    {
+      '1': 'action',
+      '3': 2,
+      '4': 1,
+      '5': 14,
+      '6': '.selfhold.postern.v1.PowerRequest.Action',
+      '10': 'action'
+    },
+  ],
+  '4': [PowerRequest_Action$json],
+};
+
+@$core.Deprecated('Use powerRequestDescriptor instead')
+const PowerRequest_Action$json = {
+  '1': 'Action',
+  '2': [
+    {'1': 'ACTION_UNSPECIFIED', '2': 0},
+    {'1': 'START', '2': 1},
+    {'1': 'STOP', '2': 2},
+    {'1': 'RESTART', '2': 3},
+    {'1': 'FORCE_STOP', '2': 4},
+  ],
+};
+
+/// Descriptor for `PowerRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List powerRequestDescriptor = $convert.base64Decode(
+    'CgxQb3dlclJlcXVlc3QSFwoHaG9zdF9pZBgBIAEoCVIGaG9zdElkEkAKBmFjdGlvbhgCIAEoDj'
+    'IoLnNlbGZob2xkLnBvc3Rlcm4udjEuUG93ZXJSZXF1ZXN0LkFjdGlvblIGYWN0aW9uIlIKBkFj'
+    'dGlvbhIWChJBQ1RJT05fVU5TUEVDSUZJRUQQABIJCgVTVEFSVBABEggKBFNUT1AQAhILCgdSRV'
+    'NUQVJUEAMSDgoKRk9SQ0VfU1RPUBAE');
 
 @$core.Deprecated('Use entryDescriptor instead')
 const Entry$json = {

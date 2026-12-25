@@ -1,6 +1,7 @@
 package shard
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -308,6 +309,13 @@ func (c *fakeClient) GetSshKeys(ctx context.Context, in *pb.GetSshKeysRequest, _
 		}
 	}
 	return r, nil
+}
+
+func (c *fakeClient) AppKey(ctx context.Context, _ *pb.AppKeyRequest, _ ...grpc.CallOption) (*pb.AppKeyReply, error) {
+	if err := c.auth(ctx); err != nil {
+		return nil, err
+	}
+	return &pb.AppKeyReply{Key: bytes.Repeat([]byte{7}, 32), KeyId: "k7"}, nil
 }
 
 func mapKeys[M ~map[K]V, K comparable, V any](m M) func(func(K) bool) {

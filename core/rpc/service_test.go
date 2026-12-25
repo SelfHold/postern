@@ -28,6 +28,7 @@ import (
 	"github.com/SelfHold/postern/core/rpc/pb"
 	"github.com/SelfHold/postern/core/shard"
 	cpb "github.com/SelfHold/postern/core/shard/pb"
+	"github.com/SelfHold/postern/core/vm"
 )
 
 // testSSHD is a tiny SSH server: password "secret", an echo shell and the
@@ -133,6 +134,11 @@ func client(t *testing.T) (pb.CoreClient, context.Context) {
 	}
 	svc := New(store, syncer, fsys.Local{HomeDir: dir}, "test")
 	t.Cleanup(svc.Close)
+	vms, err := vm.Open(dir, filepath.Join(dir, "run"), store, svc.ShareOf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc.SetVMs(vms)
 	sock := filepath.Join(dir, "core.sock")
 	lis, err := net.Listen("unix", sock)
 	if err != nil {

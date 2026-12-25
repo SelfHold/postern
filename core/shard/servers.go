@@ -38,6 +38,9 @@ const (
 	// extraGateway: an RDP host's Remote Desktop Gateway, JSON
 	// (hosts.Gateway). Extra is sealed by Shard like the password.
 	extraGateway = AppID + ".rdp_gateway"
+	// extraSoundOff, extraMicrophone: an RDP host's audio, "1" when set.
+	extraSoundOff   = AppID + ".rdp_sound_off"
+	extraMicrophone = AppID + ".rdp_microphone"
 )
 
 // ErrNoKeys: Shard does not give this app the SSH keys of its safe.
@@ -97,6 +100,12 @@ func toServer(h hosts.Host) *pb.Server {
 			}
 			extra[extraGateway] = b
 		}
+		if h.SoundOff {
+			extra[extraSoundOff] = []byte("1")
+		}
+		if h.Microphone {
+			extra[extraMicrophone] = []byte("1")
+		}
 	}
 	if len(extra) > 0 {
 		sv.Extra = extra
@@ -147,6 +156,15 @@ func fromServer(sv *pb.Server, local *hosts.Host) hosts.Host {
 			continue
 		}
 		if k == extraProtocol {
+			continue
+		}
+		if k == extraSoundOff || k == extraMicrophone {
+			on := h.IsRDP() && string(v) == "1"
+			if k == extraSoundOff {
+				h.SoundOff = on
+			} else {
+				h.Microphone = on
+			}
 			continue
 		}
 		if k == extraGateway {
@@ -531,7 +549,30 @@ func (s *Syncer) FetchKey(ctx context.Context, id string) (string, string, error
 	return "", "", errors.New("the key is no longer in Shard: pick another one")
 }
 
-// ready dials Shard and checks that sync is on and scope granted.
+// AppKey is this app's key in Shard: 32 bytes, the same on every device of
+// the vault and never changing, to seal what Postern keeps on this device
+// (a VM's disk passphrase). It needs sync on and Shard unlocked.
+func (s *Syncer) AppKey(ctx context.Context) (key []byte, keyID string, err error) {
+	cli, closer, err := s.ready(ctx, "")
+	if err != nil {
+		return nil, "", err
+	}
+	defer closer()
+	r, err := cli.AppKey(s.authCtx(ctx), &pb.AppKeyRequest{})
+	if err != nil {
+		if status.Code(err) == codes.FailedPrecondition {
+			return nil, "", errors.New("Shard is locked: unlock it first")
+		}
+		return nil, "", errors.New(errText(err))
+	}
+	if len(r.Key) != 32 {
+		return nil, "", errors.New("Shard returned no usable app key")
+	}
+	return r.Key, r.KeyId, nil
+}
+
+// ready dials Shard and checks that sync is on and scope granted ("" =
+// no scope needed).
 func (s *Syncer) ready(ctx context.Context, scope string) (pb.ConnectorClient, func(), error) {
 	s.mu.Lock()
 	on := s.st.Enabled
@@ -555,7 +596,7 @@ func (s *Syncer) ready(ctx context.Context, scope string) (pb.ConnectorClient, f
 	case h.State == pb.VaultState_LOCKED:
 		done()
 		return nil, nil, errors.New("Shard is locked: unlock it first")
-	case !slices.Contains(h.Scopes, scope):
+	case scope != "" && !slices.Contains(h.Scopes, scope):
 		done()
 		return nil, nil, ErrNoKeys
 	}

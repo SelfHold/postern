@@ -46,6 +46,11 @@ Don't:
 - Use square document tabs here, or drop the dot.
 - Close a session because its tab lost focus.
 
+The full-screen bar (`presentation/terminal/fullscreen.dart`) carries the other open sessions
+after a 1 px divider: the tab chip's dot, icon (desktop or terminal) and title, without its
+actions, `muted` and `accent` on hover. A desktop chip moves full screen to that desktop; a
+terminal chip leaves full screen and selects its tab. The list scrolls past half the screen width.
+
 ## Terminal
 
 - The terminal takes every key; app shortcuts inside it use Ctrl+Shift (copy, paste, select

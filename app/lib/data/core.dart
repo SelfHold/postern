@@ -7,7 +7,7 @@ import '../core/i18n.dart';
 import 'endpoint.dart';
 import 'rpc/gen/postern.pbgrpc.dart' as pb;
 
-export 'rpc/gen/postern.pbgrpc.dart' show Host, Host_Auth, SyncState, SyncState_Phase, Entry, HostKey_Status, SafeKey;
+export 'rpc/gen/postern.pbgrpc.dart' show Host, Host_Auth, SyncState, SyncState_Phase, Entry, HostKey_Status, SafeKey, Vm, Vm_State, VmConfig;
 
 enum Conn { connecting, ready, failed }
 
@@ -27,6 +27,11 @@ class Core extends ChangeNotifier {
   pb.State? state;
   List<pb.Host> hosts = const [];
 
+  /// The VMs of this device, by host id, and why VMs cannot run here
+  /// ("" = they can).
+  Map<String, pb.Vm> vms = const {};
+  String vmsUnavailable = '';
+
   /// A host got the id Shard chose for it: (old id, new id).
   final rekeys = StreamController<(String, String)>.broadcast();
 
@@ -44,6 +49,9 @@ class Core extends ChangeNotifier {
     }
     return null;
   }
+
+  /// The VM behind host [id] on this device, if it has one.
+  pb.Vm? vm(String id) => vms[id];
 
   Future<void> connect() async {
     _retry?.cancel();
@@ -92,9 +100,12 @@ class Core extends ChangeNotifier {
 
   Future<void> refresh() async {
     final a = api;
-    final results = await Future.wait([a.getState(pb.Empty()), a.listHosts(pb.Empty())]);
+    final results = await Future.wait([a.getState(pb.Empty()), a.listHosts(pb.Empty()), a.listVms(pb.Empty())]);
     state = results[0] as pb.State;
     hosts = (results[1] as pb.HostList).hosts;
+    final vl = results[2] as pb.VmList;
+    vms = {for (final v in vl.vms) v.hostId: v};
+    vmsUnavailable = vl.unavailable;
     notifyListeners();
   }
 
@@ -117,8 +128,10 @@ String errorText(Object e) {
     var m = e.message ?? '';
     if (m.startsWith('hostkey: ')) m = m.substring(9);
     return switch (e.code) {
-      StatusCode.unavailable when m.isEmpty || m.contains('connection') && m.contains('refused') && m.contains('sock') =>
-        tr('No connection to the core', 'Нет связи с ядром'),
+      StatusCode.unavailable when m.isEmpty || m.contains('connection') && m.contains('refused') && m.contains('sock') => tr(
+        'No connection to the core',
+        'Нет связи с ядром',
+      ),
       StatusCode.deadlineExceeded => tr('Timed out', 'Превышено время ожидания'),
       StatusCode.cancelled => tr('Cancelled', 'Отменено'),
       _ => m.isEmpty ? e.codeName : m,

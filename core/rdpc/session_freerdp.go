@@ -169,6 +169,13 @@ func cstr(v string) (*C.char, func()) {
 	}
 }
 
+func cbool(b bool) C.int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
 func (s *Session) run(ready chan<- error) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -238,6 +245,9 @@ func (s *Session) configure(ps *C.pst_session) error {
 	}
 	if C.pst_configure(ps, host, C.uint32_t(port), cu, cd, cp, C.uint32_t(o.Width), C.uint32_t(o.Height)) == 0 {
 		return errors.New("bad RDP settings")
+	}
+	if C.pst_set_audio(ps, cbool(o.Sound), cbool(o.Microphone)) == 0 {
+		return errors.New("cannot set up the sound")
 	}
 	if o.Drive != "" {
 		name, freeName := cstr(DriveName)

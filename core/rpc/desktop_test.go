@@ -8,14 +8,26 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/SelfHold/postern/core/hosts"
 	"github.com/SelfHold/postern/core/rdpc"
 	"github.com/SelfHold/postern/core/rpc/pb"
 )
 
+func TestRDPAudioOptions(t *testing.T) {
+	h := hosts.Host{Protocol: hosts.ProtocolRDP, Address: "a"}
+	if o := rdpOptions(h, 0, 0); !o.Sound || o.Microphone {
+		t.Fatalf("default: %+v", o)
+	}
+	h.SoundOff, h.Microphone = true, true
+	if o := rdpOptions(h, 0, 0); o.Sound || !o.Microphone {
+		t.Fatalf("sound off, microphone on: %+v", o)
+	}
+}
+
 func TestRDPHosts(t *testing.T) {
 	c, ctx := client(t)
 	file := "full address:s:ts.corp.example:3390\r\nusername:s:corp\\alice\r\n" +
-		"gatewayhostname:s:gw.example:64000\r\ngatewayusagemethod:i:1\r\nredirectprinters:i:1\r\n"
+		"gatewayhostname:s:gw.example:64000\r\ngatewayusagemethod:i:1\r\nredirectprinters:i:1\r\naudiocapturemode:i:1\r\n"
 	imp, err := c.ImportRdpFile(ctx, &pb.RdpFile{Name: "/tmp/Office PC.rdp", Data: []byte(file)})
 	if err != nil {
 		t.Fatal(err)
@@ -23,6 +35,7 @@ func TestRDPHosts(t *testing.T) {
 	h := imp.Host
 	if h.Name != "Office PC" || h.Protocol != pb.Host_RDP || h.Address != "ts.corp.example" || h.Port != 3390 ||
 		h.User != `corp\alice` || h.Gateway.GetAddress() != "gw.example:64000" || h.Gateway.BypassLocal || h.Id != "" ||
+		h.SoundOff || !h.Microphone ||
 		!strings.Contains(strings.Join(imp.Unsupported, ","), "printers") {
 		t.Fatalf("import: %+v %q", h, imp.Unsupported)
 	}
@@ -38,8 +51,13 @@ func TestRDPHosts(t *testing.T) {
 		t.Fatal(err)
 	}
 	if saved.Auth != pb.Host_PASSWORD || saved.Password != "pw" || saved.PrivateKey != "" || saved.StartDir != "" ||
-		saved.Gateway.GetPassword() != "" || saved.Protocol != pb.Host_RDP {
+		saved.Gateway.GetPassword() != "" || saved.Protocol != pb.Host_RDP || saved.SoundOff || !saved.Microphone {
 		t.Fatalf("saved: %+v", saved)
+	}
+	// An SSH host has neither.
+	box, err := c.SaveHost(ctx, &pb.Host{Name: "box", Address: "b", User: "u", Auth: pb.Host_PASSWORD, SoundOff: true, Microphone: true})
+	if err != nil || box.SoundOff || box.Microphone {
+		t.Fatalf("ssh: %+v %v", box, err)
 	}
 
 	// Trust takes certificate lines only.
